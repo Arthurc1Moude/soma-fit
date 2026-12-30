@@ -71,7 +71,7 @@ export function Privacy({react:R,db,save,demo,cloud,reset}){
  }},'删除'+labels[n]+'记录')),
  h(Feedback,{react:R,demo}))
 }
-export function Today({react:R,db,save,day,demo,open,phase,settings,balance,history,visit}){
+export function Today({react:R,db,save,day,demo,open,phase,settings,history,visit}){
  const h=R.createElement,ref=R.useRef(null),[msg,set]=R.useState('')
  const enabled=index.filter(i=>i===4?db.restEnabled!==false:db.on[i])
  const shown=enabled.filter(i=>!db.unfocused?.includes(i))
@@ -100,7 +100,6 @@ export function Today({react:R,db,save,day,demo,open,phase,settings,balance,hist
  !enabled.length&&h('button',{className:'wide',onClick:settings},'开启记录模块'),
  shown.includes(4)&&nights.length>0&&h('details',{className:'sleepHistory'},h('summary',null,'最近 '+nights.length+' 次睡眠 · 平均 '+mean(nights.map(([,v])=>v.hours)).toFixed(1)+' 小时'),
  ...nights.map(([d,v])=>h('button',{key:d,type:'button',onClick:()=>{if(day!==d)visit(d);else ref.current.showModal()}},d+'　'+sleepText(v.hours)+' '+(v.feeling||'')))),
- shown.includes(0)&&shown.includes(1)&&balance&&h('details',{className:'energyFold'},h('summary',null,'全天热量与消耗'),balance),
  h('dialog',{ref,className:'sleepDialog','aria-label':'睡眠与体感'},
  h('form',{key:JSON.stringify(previous),onSubmit:e=>{e.preventDefault();const form=new FormData(e.currentTarget),hours=Number(form.get('hours'));if(valid(hours))saveSleep({hours,feeling:form.get('feeling')})}},
  h('h2',null,'睡眠与体感'),h('p',null,'醒来日期 · '+day),
@@ -108,4 +107,14 @@ export function Today({react:R,db,save,day,demo,open,phase,settings,balance,hist
  h('label',null,'醒来时的感觉',h('select',{name:'feeling',defaultValue:previous?.feeling||''},['','精神充足','一般','疲惫','不舒服'].map(t=>h('option',{key:t,value:t},t||'暂不填写')))),
  h('button',{className:'wide primary btn-primary'},'保存'),h('button',{type:'button',onClick:()=>{ref.current.close();ref.current.querySelector('form').reset()}},'取消'),
  previous&&h('button',{type:'button',onClick:()=>confirm('删除这天的睡眠与体感？')&&saveSleep(null)},'删除记录'))))
+}
+
+export function unlock(db,kind,cloud,ask=confirm){
+ const group=kind===4?2:kind
+ const showWeight=kind===2&&!db.weight
+ if(db.on[group]&&!showWeight)return {}
+ const name=group===3?'生理周期':group===2?'身体测量':labels[group]
+ const message=[!db.on[group]?'开启'+name+'，用于记录和查看历史。':'',showWeight?'同时恢复体重显示。':'',cloud?'数据随账号保存在 Soma 云端。':'记录保存在当前浏览器。','可在设置中关闭。'].join('')
+ if(!ask(message))return null
+ return {on:db.on.map((enabled,i)=>i===group||enabled),...(showWeight?{weight:true}:{}),consentVersion:1}
 }
