@@ -26,11 +26,16 @@ async function accountApi(request,env){
   result=await db.prepare('DELETE FROM soma_profiles WHERE owner_id=? AND revision=?').bind(owner,tag).run()
  }else{
   const data=body?.data
-  if(!Array.isArray(data?.list)||!Array.isArray(data.on)||data.on.length!==4||!Array.isArray(data.videos)||!Array.isArray(data.archive))return reply({},400)
+  if(!validRestDays(data?.restDays)||!Array.isArray(data?.list)||!Array.isArray(data.on)||data.on.length!==4||!Array.isArray(data.videos)||!Array.isArray(data.archive))return reply({},400)
   const payload=JSON.stringify(data)
   result=request.method==='POST'
    ? await db.prepare('INSERT INTO soma_profiles (owner_id,revision,payload,updated) VALUES(?,?,?,?) ON CONFLICT(owner_id) DO NOTHING').bind(owner,revision,payload,updated).run()
    : await db.prepare('UPDATE soma_profiles SET revision=?,payload=?,updated=? WHERE owner_id=? AND revision=?').bind(revision,payload,updated,owner,tag).run()
  }
  return result.meta.changes===1?reply({revision,updated}):reply({error:'记录已更新，请重新加载'},409)
+}
+function validRestDays(days){
+ if(days===undefined)return true
+ if(!days||Array.isArray(days)||typeof days!=='object')return false
+ return Object.entries(days).every(([d,v])=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d&&Number.isFinite(v?.hours)&&v.hours>0&&v.hours<=24&&['','精神充足','一般','疲惫','不舒服'].includes(v.feeling))
 }

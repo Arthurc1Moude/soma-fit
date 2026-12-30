@@ -17,6 +17,7 @@ async function api(method='GET',data){
  }finally{clearTimeout(timeout)}
 }
 export async function boot(){
+ if(navigator.onLine===false){status='离线 · 游客模式';return}
  const pending=sessionStorage.getItem('soma.enter')
  sessionStorage.removeItem('soma.enter')
  if(!pending&&document.cookie.split('; ').includes('soma_guest=1'))return
@@ -25,7 +26,7 @@ export async function boot(){
   autoOpen=!!pending&&!member()
   if(account.state==='guest'){if(pending)error='登录未完成，可重试或继续使用游客模式';else rememberGuest(true)}
   if(member())status='已同步'
- }catch{account={state:'guest'};error='账号服务暂不可用，当前使用本机游客记录'}
+ }catch{account={state:'guest'};error='当前使用本机游客记录，点此重连账号'}
 }
 export function write(demo,key,data){
  if(demo||!member()){localStorage.setItem(key,JSON.stringify(data));return}
@@ -88,6 +89,17 @@ export function Account({react:R,blank,demo}){
   setBusy(true)
   try{
    const profile=importLocal?{...blank(),...JSON.parse(guest)}:blank()
+   if(importLocal){
+    for(const [idx,title,types] of [[2,'身体测量',[2,4]],[3,'经期',[3]]]){
+     if(!confirm('允许将'+title+'记录及设置导入云端？取消将跳过此类。')){
+      profile.on[idx]=false
+      profile.list=profile.list.filter(e=>!types.includes(e.k))
+      if(idx===2){delete profile.avatar;delete profile.rfm}
+      else {profile.usual=0;profile.complete=false;profile.predict=false}
+     }
+    }
+    if(profile.restDays&&!confirm('允许将睡眠和体感导入云端？'))delete profile.restDays
+   }
    await api('POST',profile)
    rememberGuest(false);location.reload()
   }catch(e){error=e.message;setBusy(false);emit()}
@@ -99,7 +111,7 @@ export function Account({react:R,blank,demo}){
   if(queue||sending){e.preventDefault();flush().then(ok=>{if(ok){rememberGuest(true);channel?.postMessage('exit');window.open('/signout-with-chatgpt','_top')}});return}
   rememberGuest(true);channel?.postMessage('exit')
  }},'退出登录')
- const label=isMember?'我的账号':isNew?'注册':'登录'
+ const label=isMember?'我的账号':isNew?'注册':status?'离线':'登录'
  return h(R.Fragment,null,
  h('button',{type:'button',className:'accountDot','aria-label':label,'aria-haspopup':'dialog',onClick:show},
  h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
@@ -112,7 +124,7 @@ export function Account({react:R,blank,demo}){
  error&&h('p',{role:'alert'},error),
  isMember?h(R.Fragment,null,
  h('p',null,demo?'正在使用演示库，修改只保存在本机。':(error?'未同步':status)+' · '+new Date(account.updated).toLocaleString('zh-CN')),
- h('p',null,'饮食、运动、身体测量、经期、收藏与设置保存在该账号。其他设备登录后，刷新页面获取最新数据。聊天内容不参与同步。'),
+ h('p',null,'饮食、运动、睡眠、身体测量、经期、收藏与设置保存在该账号。其他设备登录后，刷新页面获取最新数据。聊天内容不参与同步。'),
  error&&btn('重试同步',()=>flush(),true),error&&btn('导出本页记录',exportPending),
  btn('重新加载云端记录',()=>location.reload()),signout,btn('删除云端档案',erase)):
  isNew?h(R.Fragment,null,
@@ -120,7 +132,7 @@ export function Account({react:R,blank,demo}){
  guest&&btn('导入游客记录并注册',()=>register(true),true),
  btn('创建空白账号',()=>register(false),!guest),btn('暂不注册，继续使用游客模式',guestMode),signout):
  h(R.Fragment,null,
- h('p',null,'使用 ChatGPT 登录。首次使用可创建 Soma 账号，自行选择是否导入这台设备上的游客记录。'),
+ h('p',null,'离线时使用本机游客记录。联网后可使用 ChatGPT 登录。首次使用可创建 Soma 账号，自行选择是否导入这台设备上的游客记录。'),
  h('a',{className:'accountLink',href:'/signin-with-chatgpt',target:'_top',onClick:signIn},'使用 ChatGPT 登录或注册'),
  btn('继续使用游客模式',guestMode),
  h('p',null,'游客记录只保存在此浏览器。Cookie 记住游客选择，不含健康数据。清除网站数据会删除游客记录。'),

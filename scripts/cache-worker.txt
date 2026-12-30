@@ -1,0 +1,23 @@
+const version='soma-ui-CONTENT_HASH'
+const paths=new Set(FILE_LIST)
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const cache=await caches.open(version)
+ await cache.addAll([...paths].map(path=>new Request(path,{cache:'reload',credentials:'omit'})))
+})()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith('soma-ui-')&&key!==version)await caches.delete(key)
+ await self.clients.claim()
+})()))
+self.addEventListener('fetch',e=>{
+ const url=new URL(e.request.url)
+ if(e.request.method!=='GET'||url.origin!==location.origin)return
+ const path=url.pathname==='/'?'/index.html':url.pathname
+ if(!paths.has(path)||e.request.headers.has('range'))return
+ e.respondWith((async()=>{
+  const cache=await caches.open(version)
+  if(e.request.mode==='navigate'){
+   try{const res=await fetch(e.request);if(res.status<500)return res}catch{}
+  }
+  return (await cache.match(path))||fetch(e.request)
+ })())
+})

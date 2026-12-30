@@ -31,3 +31,8 @@ Soma AI 沿用原站的 BUCKET 绑定及 SOMA_RELAY_TOKEN 服务端机密。未�
 仅在受信任的 Sites 身份网关后运行账号接口。网关必须清除伪造的 oai-authenticated-user-id 和邮箱头并注入已验证身份。不可将 Worker 直接暴露到公网。启用 ChatGPT 登录和 DB 绑定，部署时附带 dist/drizzle 迁移。构建后运行 node scripts/test-account.mjs。
 
 游客选择由 soma_guest Cookie 记住一年。首次注册可复制游客档案，原始记录仍在本机。云端按账号保存个人档案，每份请求上限 1.5 MB，冲突时需先导出再刷新。演示记录与聊天内容不参与账号同步。
+## 健康概览与授权
+
+睡眠记录在档案 restDays 中按醒来日保存。关注指标只影响首页，模块开关控制是否使用对应记录。升级前的个人测量和经期模块默认暂停，重新授权后可查看原记录。导出包含已隐藏的原始记录。匿名反馈和访问统计使用独立的聚合表。研究计划见 RESEARCH.md。
+
+运行 node scripts/build.mjs 后运行 scripts/test-*.mjs 和 scripts/validate-artifact.mjs。客户端打包使用 client/ 快照，离线游客与账号分开。桌面版在 Electron resources/app/web 放入 client/ 内容。iOS 工程在 apps/ios/web 放入离线资源，开发签名需 macOS 和已配置的 Apple 开发团队。

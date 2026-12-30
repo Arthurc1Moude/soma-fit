@@ -14,14 +14,14 @@ export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg
  const recent=[...new Set(history.map(e=>e.name))].slice(0,4).map(name=>history.find(e=>e.name===name))
  const items=R.useMemo(()=>findFoods(base,query,cat,history),[base,query,cat,history])
  const jump=()=>requestAnimationFrame(()=>ref.current?.closest('dialog')?.scrollTo(0,0))
- const [composing,compose]=use(false)
+ const [composing,compose]=use(false),[connected,enable]=use(false)
  R.useEffect(()=>{
-  if(cur||composing||!query.trim())return
+  if(!connected||cur||composing||!query.trim())return
   const c=new AbortController()
   abort.current=c
   autoSearch(translate(query),items,results,message,c)
   return ()=>c.abort()
- },[query,composing,!!cur])
+ },[query,composing,!!cur,connected])
  const button=(label,fn,cls='',opts={})=>h('button',{type:'button',className:cls,onClick:fn,...opts},label)
  const clear=()=>{abort.current?.abort();message('');results(null);limit(24)}
  const reset=()=>{clear();search('');select(null);setManual(false);jump()}
@@ -64,7 +64,7 @@ export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg
    h('input',{type:'search',value:query,placeholder:'搜食物或品牌，如花生酱、egg','aria-label':'搜索食物',maxLength:65,onCompositionStart:()=>{clear();compose(true)},onCompositionEnd:e=>{search(e.currentTarget.value);compose(false)},onKeyDown:e=>{if(e.key==='Enter')e.preventDefault()},onChange:e=>{clear();search(e.target.value)}}),
    !query.trim()&&recent.length>0&&h('section',null,h('h3',null,'最近吃过'),h('div',{className:'mealRecent'},recent.map(e=>button(e.name+' '+e.note,()=>reuse(e),'',{key:e.id})))),
    !query.trim()&&h('div',{className:'mealCategories'},['常用','主食','蔬菜','水果','蛋白','水产','豆类','乳品','饮品','小食','简餐','调味','酱料'].map(c=>button(c,()=>{category(c);limit(12)},'',{key:c,'data-category':c,'aria-pressed':cat===c}))),
-   h('small',null,'自动联网搜索 · 搜索词会发送至 Open Food Facts 和 USDA'),
+   h('label',{className:'opt'},h('input',{type:'checkbox',checked:connected,onChange:e=>{clear();enable(e.target.checked)}}),'本次允许联网搜食品 · 搜索词发往 Open Food Facts 和 USDA'),
    (items.length>0||!query.trim())&&h('h3',null,query.trim()?'本地匹配 · '+items.length:cat+'食物'),
    items.length>0&&list(items.slice(0,count)),
    items.length>count&&button(query.trim()?'显示更多':'更多'+cat+'与细分品种',()=>limit(count+24),'wide'),

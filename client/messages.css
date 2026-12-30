@@ -1,0 +1,22 @@
+.soma-chat .bubble.richText{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%;line-height:1.65}
+.richText :is(p,ol,ul,blockquote,pre,table){margin:.6em 0}
+.richText :is(h1,h2,h3,h4,h5,h6){font-size:1.08em;line-height:1.45;margin:1em 0 .4em;font-weight:600}
+.richText h1{font-size:1.25em}
+.richText div>:first-child{margin-top:0}
+.richText div>:last-child{margin-bottom:0}
+.richText :is(ul,ol){padding-left:1.4em;list-style:revert}
+.richText blockquote{border-left:3px solid #bb998c;padding-left:12px}
+.richText :is(pre,table,.displayMath){display:block;overflow-x:auto;max-width:100%}
+.richText pre,.richText code{background:#5945360d;padding:2px 4px;border-radius:5px;font-size:.93em}
+.richText pre{padding:12px}
+.richText pre code{padding:0;background:none}
+.richText table{border-collapse:collapse;font-size:.9em}
+.richText :is(th,td){border:1px solid #83746840;padding:6px 10px;min-width:4em}
+.richText a{text-decoration:underline;color:inherit}
+.richText .displayMath{padding:12px 0}
+.richText .inlineMath{display:inline-block;max-width:100%;vertical-align:middle;overflow:auto}
+.richText math{font-size:1.12em}
+dialog .measureQuick .step{scroll-margin:65px 0}
+dialog .measureQuick .step input{font-size:20px}
+.measureQuick .measureActions{display:flex;gap:8px;margin:12px 0}
+.measureQuick .measureActions button{flex:1;min-height:44px;border-radius:24px}

@@ -27,7 +27,7 @@ export function Balance({db,day,save,react}){
  (intake!=null||active!=null||total!=null)&&h('div',{className:'enStats'},stat('饮食摄入',intake),stat('运动净消耗',active),stat('全天消耗',total)),
  hint&&h('p',null,hint),
  h('details',null,h('summary',null,h('span',null,base?'日常消耗 '+base+' kcal':'设置日常消耗'),h('span',null,base?'调整与说明':'去设置')),
- h('form',{onSubmit:e=>{e.preventDefault();save({dailyBase:Number(value)||0});info(value?'已更新，适用于全部日期':'已清除')}},
+ h('form',{onSubmit:e=>{e.preventDefault();save({dailyBase:Number(value)||0});e.currentTarget.closest("details").open=false;info(value?'已更新，适用于全部日期':'已清除')}},
  h('label',null,'不含训练的全天消耗（kcal）',h('input',{type:'number',min:1,max:15000,placeholder:'输入数值，留空清除',value,onChange:e=>{set(e.target.value);info('')}})),
  h('button',{className:'wide',type:'submit'},'保存设置'),h('small',{role:'status'},msg)),
  h('details',null,h('summary',null,'久坐成人 · 估算参考值'),
