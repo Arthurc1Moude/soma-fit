@@ -62,15 +62,3 @@ export function Customize({react,look,save}){
  h('div',{className:'palette'},[['skin','肤色'],['hair','发色'],['top','上衣'],['bottom','下装']].map(([key,label])=>h('label',{key},label,h('input',{type:'color',value:p[key],onChange:e=>patch(key,e.target.value)})))),
  h('button',{className:'wide',type:'button',onClick:()=>save({avatar:{...defaultLook}})},'恢复默认外观'))
 }
-// Keep source measurements unchanged. Bound only the illustrative mesh to
-// avoid inverted shoulders or self-intersection from unit or entry errors.
-export function visualMeasures(values){
- const height=Number(values[3])
- const h=Number.isFinite(height)&&height>0?Math.max(110,Math.min(220,height)):165
- return [[50,165],[38,160],[55,180],null,[26,59],[14,61],[12,48],[27,98],[17,66]].map((range,i)=>{
-  if(!range)return h
-  const n=Number(values[i])*165/h
-  if(!Number.isFinite(n)||n<=0)return undefined
-  return Math.max(range[0],Math.min(range[1],n))*h/165
- })
-}

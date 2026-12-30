@@ -89,17 +89,6 @@ export function Account({react:R,blank,demo}){
   setBusy(true)
   try{
    const profile=importLocal?{...blank(),...JSON.parse(guest)}:blank()
-   if(importLocal){
-    for(const [idx,title,types] of [[2,'身体测量',[2,4]],[3,'经期',[3]]]){
-     if(!confirm('允许将'+title+'记录及设置导入云端？取消将跳过此类。')){
-      profile.on[idx]=false
-      profile.list=profile.list.filter(e=>!types.includes(e.k))
-      if(idx===2){delete profile.avatar;delete profile.rfm}
-      else {profile.usual=0;profile.complete=false;profile.predict=false}
-     }
-    }
-    if(profile.restDays&&!confirm('允许将睡眠和体感导入云端？'))delete profile.restDays
-   }
    await api('POST',profile)
    rememberGuest(false);location.reload()
   }catch(e){error=e.message;setBusy(false);emit()}
@@ -124,7 +113,7 @@ export function Account({react:R,blank,demo}){
  error&&h('p',{role:'alert'},error),
  isMember?h(R.Fragment,null,
  h('p',null,demo?'正在使用演示库，修改只保存在本机。':(error?'未同步':status)+' · '+new Date(account.updated).toLocaleString('zh-CN')),
- h('p',null,'饮食、运动、睡眠、身体测量、经期、收藏与设置保存在该账号。其他设备登录后，刷新页面获取最新数据。聊天内容不参与同步。'),
+ h('p',null,'饮食、运动、身体测量、经期、收藏与设置保存在该账号。其他设备登录后，刷新页面获取最新数据。聊天内容不参与同步。'),
  error&&btn('重试同步',()=>flush(),true),error&&btn('导出本页记录',exportPending),
  btn('重新加载云端记录',()=>location.reload()),signout,btn('删除云端档案',erase)):
  isNew?h(R.Fragment,null,
