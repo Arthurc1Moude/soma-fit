@@ -10,10 +10,23 @@
 .mealTabs{background:#ebe7e4;border-radius:25px;padding:4px;gap:0}
 .mealForm button{min-height:42px;font-size:.9rem;padding:6px 9px}
 .mealTabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #382c2520;border-radius:22px;font-weight:600}
-.mealCategories button{border-radius:13px;color:#544438;background:#eee4dc}
-.mealCategories button:nth-child(3n){background:#e0e8dd;color:#364d38}
-.mealCategories button:nth-child(3n+1){background:#f2e0df;color:#714941}
-.mealCategories button[aria-pressed=true],.mealRecent button[aria-pressed=true]{background:#493e39;color:white;font-weight:600}
+.mealCategories{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.mealCategories button{background:var(--tint,#eeeae7);color:var(--ink,#50443d);border-radius:13px;border:1px solid transparent}
+.mealCategories [data-category="常用"]{grid-column:1/-1;min-height:36px}
+[data-category="主食"]{--tint:#eddfd2;--ink:#69462e}
+[data-category="蔬菜"]{--tint:#dfebdc;--ink:#335a39}
+[data-category="水果"]{--tint:#f9dfdf;--ink:#923d44}
+[data-category="蛋白"]{--tint:#faedbe;--ink:#74540c}
+[data-category="水产"]{--tint:#dcebf6;--ink:#305a7b}
+[data-category="豆类"]{--tint:#ebe9d4;--ink:#58572b}
+[data-category="乳品"]{--tint:#ece8f5;--ink:#5a497a}
+[data-category="饮品"]{--tint:#dcece9;--ink:#305d55}
+[data-category="小食"]{--tint:#f8e4d3;--ink:#834c2b}
+[data-category="简餐"]{--tint:#f0e2e8;--ink:#72445b}
+[data-category="调味"]{--tint:#ebe6e0;--ink:#635349}
+[data-category="酱料"]{--tint:#efddd6;--ink:#7a4632}
+.mealCategories button[aria-pressed=true]{background:var(--ink,#493e39);color:white;font-weight:600}
+.mealRecent button[aria-pressed=true]{background:#493e39;color:white;font-weight:600}
 .mealRecent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .mealRecent button{border:1px solid #d5ccc6;border-radius:24px;padding:6px 12px}
 .mealList{max-height:32dvh;overflow:auto;border-top:1px solid #e1dad6}

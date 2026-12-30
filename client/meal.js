@@ -1,5 +1,5 @@
 import {lookupProducts} from "./products.js"
-import {catalog,findFoods,translate,total,kcalFor} from './foods.js'
+import {displayName,catalog,findFoods,translate,total,kcalFor} from './foods.js?v=13'
 export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg,fg,meals,today,error}){
  const h=R.createElement,use=R.useState,heat=db.heat,editing=db.list.some(e=>e.id===entry.id)
  const [meta,setMeta]=use({meal:entry.meal||'午餐',time:entry.time,d:entry.d})
@@ -47,7 +47,7 @@ export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg
    results(data.items);message(data.items.length?'':'暂无匹配包装食品，可换品牌或英文名试试。')
   }catch{if(!c.signal.aborted)message('联网查询暂不可用，仍可搜索本地库或手动记录。')}
  }
- const list=rows=>h('div',{className:'mealList'},rows.map(a=>button([h('span',{key:'n'},a.name),h('small',{key:'k'},(heat?Math.round(a.kcal??a.rate)+' kcal / ':'')+(a.kcal==null?'100 g':a.unit))],()=>pick(a),'',{key:a.id})))
+ const list=rows=>h('div',{className:'mealList',key:cat+query},rows.map(a=>button([h('span',{key:'n'},displayName(a)),h('small',{key:'k'},(heat?Math.round(a.kcal??a.rate)+' kcal / ':'')+(a.kcal==null?'100 g':a.unit))],()=>pick(a),'',{key:a.id})))
  const update=(k,v)=>setMeta({...meta,[k]:v})
  const tab=(v,active,fn)=>button(v,fn,'',{key:v,'aria-pressed':active})
  const raw=()=>{select({...entry,name:query.trim(),source:'手动',note:'',v:'',food:undefined,estimate:undefined});setManual(true);jump()}
@@ -60,19 +60,19 @@ export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg
   !cur?h(R.Fragment,null,
    h('input',{type:'search',value:query,placeholder:'搜食物或品牌，如花生酱、egg','aria-label':'搜索食物',maxLength:65,onKeyDown:e=>{if(e.key==='Enter')e.preventDefault()},onChange:e=>{clear();search(e.target.value)}}),
    !query.trim()&&recent.length>0&&h('section',null,h('h3',null,'最近吃过'),h('div',{className:'mealRecent'},recent.map(e=>button(e.name+' '+e.note,()=>reuse(e),'',{key:e.id})))),
-   !query.trim()&&h('div',{className:'mealCategories'},['常用','主食','果蔬','蛋白','水产','豆类','乳品','饮品','小食','简餐','调味','酱料'].map(c=>tab(c,c===cat,()=>{category(c);limit(24)}))),
+   !query.trim()&&h('div',{className:'mealCategories'},['常用','主食','蔬菜','水果','蛋白','水产','豆类','乳品','饮品','小食','简餐','调味','酱料'].map(c=>button(c,()=>{category(c);limit(12)},'',{key:c,'data-category':c,'aria-pressed':cat===c}))),
    query.trim().length>=2&&h('div',{className:'external'},button('联网查包装食品',lookup,'',{disabled:status.startsWith('正在')}),h('small',null,'仅发送搜索词「'+translate(query)+'」至 Open Food Facts')),
    status&&h('p',{role:'status'},status),
    online?.length>0&&h('section',null,h('h3',null,'Open Food Facts · ODbL'),list(online)),
    h('h3',null,query.trim()?'本地匹配 · '+items.length:cat+'食物'),
    items.length?list(items.slice(0,count)):h('p',null,'未找到匹配，可以换英文名称或手动添加。'),
-   items.length>count&&button('显示更多',()=>limit(count+24),'wide'),
+   items.length>count&&button(query.trim()?'显示更多':'更多'+cat+'与细分品种',()=>limit(count+24),'wide'),
    button(query.trim()?'手动记录「'+query.trim()+'」':'＋ 手动添加食物',raw,'wide'),
    heat&&query.trim()&&h(ai,{key:query,name:query.trim(),accept:a=>pick({name:query.trim(),unit:a.unit,kcal:a.kcal,desc:a.description+' · '+a.grams+' g',source:'Soma AI 估算',estimate:a})}),
    h('small',null,'本地含 USDA SR Legacy、Health Canada 和中国食物成分表。联网商品数据来自 ',h('a',{href:'https://world.openfoodfacts.org/data',target:'_blank',rel:'noopener noreferrer'},'Open Food Facts · ODbL'),'，请以包装为准。')
   ):h(R.Fragment,null,
     button('返回食物库',reset,'backFood'),
-    manual?h('label',null,'食物名称',h('input',{required:true,value:cur.name,onChange:e=>select({...cur,name:e.target.value})})):h('h2',null,cur.name),
+    manual?h('label',null,'食物名称',h('input',{required:true,value:cur.name,onChange:e=>select({...cur,name:e.target.value})})):h('h2',null,displayName(cur)),
     calc?h('section',{className:'mealPortion'},
      heat&&h('strong',null,'约 '+current.v+' kcal'),
      grams?h('p',null,heat?'每 100 克 '+food.rate+' kcal':'按克称量'):h('div',{className:'serving'},h(illustration,{kind:food.estimate?.kind||(/杯/.test(food.unit)?'drink':/饭|粥/.test(food.name)?'rice':/面/.test(food.name)?'noodle':'plate'),n:+qty}),h('small',null,heat?food.desc:food.unit)),
