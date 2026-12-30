@@ -1,6 +1,6 @@
-const {protocol,net}=require('electron')
+const {app,protocol,net}=require('electron')
 const fs=require('node:fs'),path=require('node:path')
-const dir=path.join(__dirname,'web')
+const dir=app.isPackaged?path.join(process.resourcesPath,'web'):path.join(__dirname,'web')
 const types={js:'text/javascript',html:'text/html; charset=utf-8',css:'text/css',png:'image/png',jpg:'image/jpeg'}
 module.exports=home=>{
  protocol.handle('https',request=>{

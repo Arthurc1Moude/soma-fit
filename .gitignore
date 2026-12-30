@@ -8,4 +8,5 @@ soma.local*.json
 soma.demo*.json
 
 dist/
+apps/desktop/release-builds/
 .openai/hosting.json

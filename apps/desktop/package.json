@@ -1,1 +1,49 @@
-{"name":"soma","productName":"Soma","version":"1.0.0","main":"main.js"}
+{
+  "name": "soma",
+  "productName": "Soma",
+  "version": "1.0.0",
+  "description": "Soma · 序身女性健康管理",
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.soma.health",
+    "productName": "Soma",
+    "directories": {
+      "output": "release-builds"
+    },
+    "files": [
+      "main.js",
+      "offline.js",
+      "icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../client",
+        "to": "web"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.healthcare-fitness",
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "category": "Utility",
+      "target": ["tar.gz"]
+    }
+  }
+}

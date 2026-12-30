@@ -1,0 +1,52 @@
+name: Electron packages
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "apps/desktop/**"
+      - "client/**"
+      - ".github/workflows/electron-packages.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-latest
+            args: --linux tar.gz --x64
+          - platform: windows-x64
+            runner: windows-latest
+            args: --win nsis --x64
+          - platform: macos
+            runner: macos-latest
+            args: --mac dmg zip --x64 --arm64
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Install Electron build dependencies
+        working-directory: apps/desktop
+        run: npm ci
+      - name: Build packages
+        working-directory: apps/desktop
+        run: npm run dist -- ${{ matrix.args }}
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soma-${{ matrix.platform }}
+          path: apps/desktop/release-builds/*
+          if-no-files-found: error
+          retention-days: 30
