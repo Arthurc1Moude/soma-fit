@@ -1,0 +1,183 @@
+const origin = "https://soma-daily-move.futurebush256.chatgpt.site";
+const json = (data, status = 200) =>
+  Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+const encoder = new TextEncoder();
+const valid = (id) => typeof id === "string" && /^[0-9a-f]{64}$/.test(id);
+async function vault(env, id, input) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    await crypto.subtle.digest(
+      "SHA-256",
+      encoder.encode("Soma ephemeral storage " + env.SOMA_RELAY_TOKEN),
+    ),
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  if (input !== undefined) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const body = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: encoder.encode(id) },
+      key,
+      encoder.encode(JSON.stringify(input)),
+    );
+    return new Blob([iv, body]).arrayBuffer();
+  }
+  const obj = await env.BUCKET.get(id);
+  if (!obj) return null;
+  const bytes = new Uint8Array(await obj.arrayBuffer());
+  const raw = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: bytes.slice(0, 12),
+      additionalData: encoder.encode(id),
+    },
+    key,
+    bytes.slice(12),
+  );
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+async function api(req, env, path) {
+  const b = env.BUCKET;
+  if (!env.SOMA_RELAY_TOKEN) return json({ ready: false }, 503);
+  if (path === "/api/relay") {
+    if (
+      req.method !== "POST" ||
+      req.headers.get("authorization") !== "Bearer " + env.SOMA_RELAY_TOKEN
+    )
+      return json({}, 403);
+    const { action, id, result } = await req.json();
+    if (action === "ping") {
+      if (result?.available) await b.put("heartbeat", "online");
+      else await b.delete("heartbeat");
+      const items = (
+        await b.list({ prefix: "answer/", limit: 500 })
+      ).objects.filter((x) => Date.now() - x.uploaded.getTime() > 900000);
+      if (items.length) await b.delete(items.map((x) => x.key));
+      const old = await b.head("pending");
+      if (old && Date.now() - old.uploaded.getTime() > 120000)
+        await b.delete("pending");
+      await b.delete("connector.json");
+      return json({ ok: true });
+    }
+    if (action === "take") {
+      const job = await vault(env, "pending");
+      if (job) await b.delete("pending");
+      return json(job && Date.now() - job.time < 120000 ? job : {});
+    }
+    if (!valid(id)) return json({}, 400);
+    const name = "answer/" + id;
+    if (action === "update") {
+      if (!(await b.head(name))) return json({ stop: true });
+      await b.put(name, await vault(env, name, result));
+      return json({ ok: true });
+    }
+    return json({}, 400);
+  }
+  if (path !== "/api/soma") return json({}, 404);
+  const host = "Soma AI";
+  if (req.method === "GET") {
+    const beat = await b.head("heartbeat");
+    return json({
+      ready: !!beat && Date.now() - beat.uploaded.getTime() < 150000,
+      host,
+    });
+  }
+  if (
+    req.method !== "POST" ||
+    req.headers.get("origin") !== origin ||
+    !req.headers.get("content-type")?.startsWith("application/json")
+  )
+    return json({}, 403);
+  if (+req.headers.get("content-length") > 350000)
+    return json({ error: "分享内容过多" }, 413);
+  const raw = await req.text();
+  if (raw.length > 350000) return json({ error: "分享内容过多" }, 413);
+  const data = JSON.parse(raw);
+  if (valid(data.ticket)) {
+    const name = "answer/" + data.ticket;
+    if (data.cancel) {
+      await b.delete(name);
+      return json({ ok: true });
+    }
+    const result = await vault(env, name);
+    if (!result) return json({ error: "会话已过期" }, 410);
+    if (result.done) await b.delete(name);
+    return json(result);
+  }
+  const live = await b.head("heartbeat");
+  if (!live || Date.now() - live.uploaded.getTime() > 150000)
+    return json({ error: "Mina 暂时离线，请稍后重试。" }, 503);
+  const { messages, context } = data;
+  if (
+    data.host !== host ||
+    !Array.isArray(messages) ||
+    messages.length < 1 ||
+    messages.length > 16 ||
+    messages.at(-1).role !== "user" ||
+    messages.some(
+      (m) =>
+        !["assistant", "user"].includes(m?.role) ||
+        typeof m.content !== "string" ||
+        m.content.length > 20000,
+    )
+  )
+    return json({ error: "消息无效或过长" }, 400);
+  const busy = () =>
+    json({ error: "Soma 正在处理其他请求，请稍后再试。" }, 429);
+  if (await b.head("pending")) return busy();
+  const id =
+    crypto.randomUUID().replaceAll("-", "") +
+    crypto.randomUUID().replaceAll("-", "");
+  const name = "answer/" + id;
+  const job = {
+    id,
+    messages,
+    context,
+    stream: data.stream === true,
+    time: Date.now(),
+    client: req.headers.get("cf-connecting-ip") || "guest",
+  };
+  await b.put(name, await vault(env, name, {}));
+  if (
+    !(await b.put("pending", await vault(env, "pending", job), {
+      onlyIf: { etagDoesNotMatch: "*" },
+    }))
+  ) {
+    await b.delete(name);
+    return busy();
+  }
+  return json({ ticket: id }, 202);
+}
+export default {
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname;
+    if (path.startsWith("/api/")) {
+      try {
+        if (path === "/api/foods") return await foodSearch(req);
+        return await api(req, env, path);
+      } catch {
+        return json({ error: "连接中断，请稍后重试。" }, 502);
+      }
+    }
+    const url = path === "/" ? "/index.html" : path;
+    if (!Object.hasOwn(assets, url))
+      return new Response("Not found", { status: 404 });
+    const [type, bytes] = assets[url];
+    return new Response(
+      req.method === "HEAD"
+        ? null
+        : Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0)),
+      {
+        headers: {
+          "Content-Type": type,
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Cache-Control": type.startsWith("text/html")
+            ? "no-cache"
+            : "public,max-age=3600",
+          "X-Content-Type-Options": "nosniff",
+        },
+      },
+    );
+  },
+};

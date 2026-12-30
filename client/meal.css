@@ -1,0 +1,34 @@
+.mealForm{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:2px;font-variant-numeric:tabular-nums;color:#3c3734}
+.mealForm h3{font-size:.96rem;font-weight:600;margin:4px 0 0}
+.mealForm h2,.mealForm small,.mealForm button{overflow-wrap:anywhere;white-space:normal}
+.mealForm h2{font-size:1.3rem}
+.mealForm input{min-width:0;font-size:16px;padding:12px;border:1px solid #dcd5d1;border-radius:14px;background:white;width:100%}
+.mealForm label{display:grid;gap:6px}
+.mealForm small,.mealForm summary{color:#71635c;font-size:.84rem;line-height:1.55}
+.mealForm a{color:#675049;text-decoration:underline}
+.mealTabs,.mealCategories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mealTabs{background:#ebe7e4;border-radius:25px;padding:4px;gap:0}
+.mealForm button{min-height:42px;font-size:.9rem;padding:6px 9px}
+.mealTabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #382c2520;border-radius:22px;font-weight:600}
+.mealCategories button{border-radius:13px;color:#544438;background:#eee4dc}
+.mealCategories button:nth-child(3n){background:#e0e8dd;color:#364d38}
+.mealCategories button:nth-child(3n+1){background:#f2e0df;color:#714941}
+.mealCategories button[aria-pressed=true],.mealRecent button[aria-pressed=true]{background:#493e39;color:white;font-weight:600}
+.mealRecent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mealRecent button{border:1px solid #d5ccc6;border-radius:24px;padding:6px 12px}
+.mealList{max-height:32dvh;overflow:auto;border-top:1px solid #e1dad6}
+.mealList button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:49px;border-bottom:1px solid #e6dfda;padding:10px 2px;font-size:.96rem}
+.mealList small{flex:none;text-align:right;max-width:42%}
+.mealList button:hover{background:#f1eeea}
+.basket,.mealPortion{border-radius:19px;background:#f0ece8;padding:14px}
+.basket div,.external{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.basket div{font-size:.9rem;overflow-wrap:anywhere}
+.basket button,.external button{flex:none;color:#754c42}
+.external button{border:1px solid #cebfb5;border-radius:14px}
+.mealPortion{display:grid;gap:12px}
+.mealPortion strong{font-size:1.7rem;letter-spacing:-.04em;font-weight:550}
+.mealPortion p{margin:0}
+.mealFoot{position:sticky;bottom:0;display:flex;gap:6px;padding:10px 0;background:var(--milk);z-index:2}
+.mealFoot button{flex:1;min-height:50px;border-radius:26px}
+.mealFoot button[type=button]{background:#e3e9de;color:#394937}
+.mealForm .backFood{justify-self:start;color:#734e42;text-decoration:underline;padding-left:0}

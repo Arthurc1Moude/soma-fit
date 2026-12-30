@@ -1,0 +1,33 @@
+.notebook{margin:18px 0;text-align:left;font-variant-numeric:tabular-nums;color:#403934}
+.notebook .logIntro,.notebook article{padding:18px;border-radius:22px;background:#efebe7;margin:12px 0}
+.notebook .logIntro{background:linear-gradient(125deg,#eee9e5,#e6ddd7);padding:22px 20px 8px}
+.notebook h2{margin:0;font-weight:550;font-size:1.24rem}
+.notebook p,.notebook small{font-size:.87rem;line-height:1.55;color:#675951;overflow-wrap:anywhere;margin:6px 0 14px}
+.notebook button{font-size:.9rem;min-height:42px;white-space:normal}
+.notebook .logIntro .primary{width:100%;min-height:50px;font-size:1rem}
+.notebook .logHead,.notebook .kind,.notebook .load>div,.notebook .recent{display:flex;align-items:center;gap:6px}
+.notebook .logHead{justify-content:space-between}
+.notebook .logHead small{margin:0}
+.notebook .logHead button{flex:none;color:#755047}
+.notebook .kind,.notebook .load>div{margin:8px 0}
+.notebook .load{margin-top:12px}
+.notebook .load button,.notebook .kind button,.notebook .recent button{background:#ffffffa6;border:1px solid #ded6d0;border-radius:24px;padding:0 12px}
+.notebook .load button{flex:1;padding:0 3px}
+.notebook button[aria-pressed=true]{background:#514741;color:white;border-color:#514741}
+.notebook .recent{flex-wrap:wrap;margin:10px 0}
+.notebook .recent button{max-width:100%;overflow-wrap:anywhere}
+.notebook input{min-width:0;width:100%;border-radius:11px;border:1px solid #e3ded8;min-height:44px;background:#fffdfb;padding:8px;font-size:16px;color:#342e29}
+.notebook .setRow,.notebook .duration{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 36px;gap:6px;text-align:center;align-items:center;font-size:.86rem;margin:6px 0}
+.notebook .setRow input{text-align:center}
+.notebook .setRow button{padding:0;font-size:1.25rem}
+.notebook .duration{grid-template-columns:1fr 1fr}
+.notebook .previous{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.notebook .previous p{margin:0}
+.notebook .previous button{flex:none;text-decoration:underline}
+.notebook .addMove{border:1px solid #b5a79f;border-radius:24px;width:100%;margin:6px 0}
+.notebook .diary summary{padding:12px 0;cursor:pointer}
+.logTraining .ring{width:184px;padding:7px;margin:14px auto}
+.logTraining .ring strong{font-size:2rem;letter-spacing:-.04em}
+.logTraining .burn{margin:10px 0 16px}
+.logTraining .notebook{border-top:1px solid #ded7d3;padding:18px 0}
+@media(max-width:360px){.notebook article{padding:12px 9px}}

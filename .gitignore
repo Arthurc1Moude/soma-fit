@@ -1,0 +1,11 @@
+.env
+.env.*
+.dev.vars*
+node_modules/
+*.bundle
+*.tar
+soma.local*.json
+soma.demo*.json
+
+dist/
+.openai/hosting.json

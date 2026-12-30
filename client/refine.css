@@ -1,0 +1,50 @@
+.topbar button.date-chip[aria-label]{display:flex;min-width:44px;height:44px;min-height:44px;padding:0 12px;gap:0;background:#ede9e6;border-radius:28px;overflow:hidden;transition:background .25s ease}
+.topbar button.date-chip svg{width:20px;height:20px;flex:none}
+.topbar button.date-chip span{display:block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transform:translateX(-5px);transition:max-width .32s cubic-bezier(.2,.7,.2,1),opacity .2s,margin-left .32s,transform .32s}
+@media(hover:hover){.topbar button.date-chip:hover span{max-width:145px;opacity:1;margin-left:8px;transform:none}}
+.topbar button.date-chip:focus-visible span{max-width:145px;opacity:1;margin-left:8px;transform:none}
+@media(prefers-reduced-motion:reduce){.topbar button.date-chip span{transition:none}}
+.today-heading button.today-date{font-size:.94rem;min-height:30px;color:#6d615b;font-weight:400;justify-content:flex-start;padding:0}
+.today-heading{gap:2px}
+.app:has(.today-heading) h2.row{font-size:1.25rem;letter-spacing:-.02em;font-weight:650;margin:26px 0 12px;line-height:1.35}
+.app:has(.today-heading) h2.row small{font-size:.875rem;font-weight:400;color:#70655f}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(103px,100%),1fr));gap:8px}
+.metrics button.metric{background:#f0eeeb;border-radius:16px;display:flex;justify-content:flex-start;align-items:flex-start;min-width:0;text-align:left;padding:14px 10px;gap:7px;font-size:.875rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.metrics .metric>span:nth-child(2){display:contents}
+.metrics .metric>span:nth-child(4){display:flex;align-items:baseline;flex-wrap:wrap;gap:3px;max-width:100%}
+.metrics .metric .number{font-size:clamp(1.28rem,5.7vw,1.55rem);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.metrics .metric small{font-size:.8125rem;font-weight:400;color:#706460}
+.metrics .metric>small{font-weight:500;font-size:.9rem}
+.metrics+.item.cycle{background:#f4e7e4;border-radius:16px;padding:12px 14px;margin-top:8px;border:none}
+.dayList{padding-bottom:18px}
+.dayList h3{font-size:.83rem;color:#796963;font-weight:500;margin:18px 0 2px}
+.dayList button{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:9px;align-items:baseline;text-align:left;padding:14px 0;border-bottom:1px solid #e8e3df;font-size:1rem;line-height:1.4;font-weight:550;font-variant-numeric:tabular-nums}
+.dayList button span,.dayList button b{overflow-wrap:anywhere}
+.dayList time,.dayList small{font-size:.84rem;color:#736864;font-weight:400}
+.dayList small{display:block;margin-top:4px}
+.dayList b{font-size:.91rem;font-weight:550;text-align:right;max-width:105px}
+.app .energy .enNum{font-weight:500}
+.energy .enNum{overflow-wrap:anywhere}
+.notebook .pose{width:42px;height:auto;flex:none}
+.diary h2{margin:26px 0 12px}
+.notebook .workoutCard{padding:16px 12px;background:#fff;border:1px solid #ebe5df}
+.exerciseLine{display:grid;grid-template-columns:46px minmax(0,1fr) minmax(108px,auto);align-items:start;gap:10px;padding:16px 0;border-top:1px solid #ebe6e2;font-size:.94rem;line-height:1.65}
+.exerciseLine b{font-size:.95rem;font-weight:550;overflow-wrap:anywhere}
+.exerciseLine small{display:block;margin:3px 0}
+.exerciseLine .numbers{text-align:right;line-height:1.85;font-size:.88rem;color:#594f49}
+.numbers>div{display:grid;grid-template-columns:1fr auto;gap:10px}
+.numbers>div span:last-child{min-width:46px}
+.pairActions,.restBar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.notebook .pairActions button{flex:1;border-radius:24px;background:#f1efec}
+.notebook .pairActions button:last-child{background:#443936;color:white}
+.notebook .restBar{position:sticky;top:6px;z-index:4;background:#473e3b;color:#fff;border-radius:16px;margin:10px 0;padding:5px 10px;font-size:.86rem}
+.restBar button{color:inherit;min-width:39px;padding:0 4px;background:#ffffff12;border-radius:10px}
+.notebook .lastSet{display:block;margin:8px 0 1px 26px;color:#755e55}
+.logPrefs summary{padding:10px 0;font-size:.9rem}
+.notebook .logHead input{font-weight:550}
+.notebook .recent button{font-size:.86rem}
+@media(max-width:365px){.topbar button.date-chip span{font-size:.76rem}.exerciseLine{grid-template-columns:35px minmax(0,1fr) auto;gap:6px}.exerciseLine .pose{width:34px}.exerciseLine .numbers{font-size:.8rem}.numbers>div{gap:4px}.metrics{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.metrics button.metric{padding:12px 6px}}
+.energy .enTitle{font-weight:600;font-size:1.05rem}
+.energy .enTitle+.enStats{margin-top:12px}
+.energy .enTitle+p{margin-top:10px}
+.app .metrics+.item.cycle:has(.c3){background:#f4e7e4;padding:12px 14px;border-radius:16px}
