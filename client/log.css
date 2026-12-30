@@ -31,15 +31,13 @@
 .logTraining .burn{margin:10px 0 16px}
 .logTraining .notebook{border-top:1px solid #ded7d3;padding:18px 0}
 @media(max-width:360px){.notebook article{padding:12px 9px}}
-.goalSlider{--handle:calc(28px + 3.4em);position:relative;height:44px;margin:14px 0;color:var(--charcoal);font-size:var(--text-sm);font-weight:700;font-variant-numeric:tabular-nums}
-.goalSlider input[type=range]{position:absolute;inset:0;z-index:2;width:100%;height:44px;min-height:44px;margin:0;border:0;padding:0;appearance:none;-webkit-appearance:none;opacity:0;cursor:grab;touch-action:pan-y;font:inherit}
+.goalSlider{--handle:calc(28px + 4em);position:relative;height:45px;background:#e8e4df;border-radius:30px;margin:14px 0;color:var(--charcoal);font-size:var(--text-sm);font-weight:700;font-variant-numeric:tabular-nums}
+.goalSlider input[type=range]{position:absolute;inset:.5px 0 auto;z-index:2;width:100%;height:44px;min-height:44px;margin:0;border:0;padding:0;appearance:none;-webkit-appearance:none;opacity:0;cursor:grab;touch-action:pan-y;font:inherit}
 .goalSlider input:active{cursor:grabbing}
 .goalSlider input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--handle);height:44px;border:0;border-radius:30px}
 .goalSlider input::-moz-range-thumb{width:var(--handle);height:44px;border:0;border-radius:30px}
-.goalSlider:before,.goalRail:before{content:"";position:absolute;top:calc(50% - 1.5px);height:3px;background:var(--oat);border-radius:4px;left:0;right:0}
-.goalRail{position:absolute;inset:0 var(--handle) 0 0;pointer-events:none}
-.goalRail:before{right:auto;width:calc(var(--fraction)*100% + var(--handle)/2);background:#74625a}
-.goalRail span{position:absolute;left:calc(var(--fraction)*100%);display:grid;place-items:center;white-space:nowrap;width:var(--handle);height:44px;border-radius:30px;border:1px solid var(--charcoal);background:var(--pebble);box-shadow:0 2px 5px #45332712;transition:left .16s ease-out,box-shadow .15s}
+.goalRail{position:absolute;inset:.5px var(--handle) .5px 0;pointer-events:none}
+.goalRail span{position:absolute;left:calc(var(--fraction)*100%);display:grid;place-items:center;white-space:nowrap;width:var(--handle);height:44px;border-radius:30px;border:1px solid #655b55;background:#fffdfa;box-shadow:0 2px 5px #45332712;transition:left .16s ease-out,box-shadow .15s}
 .goalSlider input:active+.goalRail span{transition:none;box-shadow:0 3px 9px #45332724}
 .goalSlider input:focus-visible+.goalRail span{outline:2px solid var(--espresso);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.goalRail span{transition:none}}

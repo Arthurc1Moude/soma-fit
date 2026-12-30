@@ -22,6 +22,6 @@ Soma AI 沿用原站的 BUCKET 绑定及 SOMA_RELAY_TOKEN 服务端机密。未�
 
 - 本地基础库保留原项目的中国食物成分表、Health Canada 和示例配方。热量受做法和实际份量影响。
 - [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/) 的 SR Legacy 2018 公共领域数据，采用营养素编号 1008，每 100 克的千卡。重新生成时下载 [CSV 压缩包](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip)，执行 `python3 scripts/foods.py /path/to/archive.zip`，然后重新构建。
-- 包装商品仅在点击联网查询后向 [Open Food Facts](https://world.openfoodfacts.org/data) 请求。数据使用 ODbL 许可，商品检索与本地库分开，不打包第三方商品数据库。查询不附带个人饮食记录。结果缓存最多 24 小时。若服务限流，可继续本地查询或手动填写。
+- 输入停顿后自动查询 USDA FoodData Central（含英文的搜索词，使用限流的 DEMO_KEY），并向 [Open Food Facts](https://world.openfoodfacts.org/data) 请求。数据使用 ODbL 许可，商品检索与本地库分开，不打包第三方商品数据库。查询不附带个人饮食记录。结果缓存最多 24 小时。若服务限流，可继续本地查询或手动填写。
 
 部署生成的 dist/ 与站点专属的 .openai/hosting.json 不提交到公开仓库。首次构建前，在 .openai/hosting.json 填入自己的站点配置，可参考 hosting.example.json。
