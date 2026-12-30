@@ -2,7 +2,7 @@
 
 # Soma · 序身
 
-中文运动、饮食和身体记录工具。记录保存在当前浏览器的 localStorage。请勿把个人导出文件、API 密钥或运行时数据提交到仓库。
+中文运动、饮食和身体记录工具。游客记录保存在当前浏览器的 localStorage，账号记录同步至 D1。请勿把个人导出文件、API 密钥或运行时数据提交到仓库。
 
 ## 开发与检查
 
@@ -25,3 +25,9 @@ Soma AI 沿用原站的 BUCKET 绑定及 SOMA_RELAY_TOKEN 服务端机密。未�
 - 输入停顿后自动查询 USDA FoodData Central（含英文的搜索词，使用限流的 DEMO_KEY），并向 [Open Food Facts](https://world.openfoodfacts.org/data) 请求。数据使用 ODbL 许可，商品检索与本地库分开，不打包第三方商品数据库。查询不附带个人饮食记录。结果缓存最多 24 小时。若服务限流，可继续本地查询或手动填写。
 
 部署生成的 dist/ 与站点专属的 .openai/hosting.json 不提交到公开仓库。首次构建前，在 .openai/hosting.json 填入自己的站点配置，可参考 hosting.example.json。
+
+## 账号与存储
+
+仅在受信任的 Sites 身份网关后运行账号接口。网关必须清除伪造的 oai-authenticated-user-id 和邮箱头并注入已验证身份。不可将 Worker 直接暴露到公网。启用 ChatGPT 登录和 DB 绑定，部署时附带 dist/drizzle 迁移。构建后运行 node scripts/test-account.mjs。
+
+游客选择由 soma_guest Cookie 记住一年。首次注册可复制游客档案，原始记录仍在本机。云端按账号保存个人档案，每份请求上限 1.5 MB，冲突时需先导出再刷新。演示记录与聊天内容不参与账号同步。

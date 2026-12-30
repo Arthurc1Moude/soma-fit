@@ -18,6 +18,7 @@ for (const name of fs.readdirSync("client", { recursive: true })) {
 fs.mkdirSync("dist/.openai", { recursive: true });
 fs.mkdirSync("dist/server", { recursive: true });
 fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
+fs.cpSync("drizzle", "dist/drizzle", {recursive:true});
 fs.writeFileSync(
   "dist/server/index.js",
   "const assets=" +
@@ -25,5 +26,6 @@ fs.writeFileSync(
     ";\n" +
     fs.readFileSync("client/products.js","utf8").split("export async function lookupProducts")[0].replaceAll("export function","function") + "\n" +
     fs.readFileSync("worker/products.mjs", "utf8") + "\n" +
+    fs.readFileSync("worker/account.mjs","utf8") + "\n" +
     fs.readFileSync("worker/handler.mjs", "utf8"),
 );

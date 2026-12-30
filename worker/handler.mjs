@@ -154,6 +154,7 @@ export default {
     const path = new URL(req.url).pathname;
     if (path.startsWith("/api/")) {
       try {
+        if (path === "/api/account") return await accountApi(req, env);
         if (path === "/api/foods") return await foodSearch(req);
         return await api(req, env, path);
       } catch {
