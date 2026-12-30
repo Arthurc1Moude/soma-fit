@@ -1,0 +1,42 @@
+.app .energy{padding-bottom:9px}
+.app .energy .enStats small,.app .energy .enTitle small{font-size:12px;font-weight:400}
+.app .energy .enStats strong{font-size:21px;line-height:1.35}
+.app .energy p,.cyclePanel p.sub,.phaseList p{font-size:12px;font-weight:400;line-height:1.55;color:#70605a;margin:8px 0}
+.app .energy>details{margin-top:10px;border-top:1px solid #58433c20}
+.app .energy>details>summary,.metricPicker>summary{display:flex;align-items:center;gap:6px;min-height:44px;font-size:12px;font-weight:400;color:#655751;cursor:pointer;list-style:none}
+.energy>details>summary span:last-child,.metricPicker summary span{margin-left:auto;font-size:12px;white-space:nowrap}
+.energy>details>summary:after,.metricPicker summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:-3px 3px 0 1px}
+.energy>details[open]>summary:after,.metricPicker[open] summary:after{transform:rotate(225deg);margin-top:3px}
+.energy>details>summary::-webkit-details-marker,.metricPicker summary::-webkit-details-marker{display:none}
+.app .cyclePanel{padding:20px 16px 10px;background:#f1ebe7;border-radius:24px;font-variant-numeric:tabular-nums;color:#403937}
+.cyclePanel>small{display:block;font-size:12px;color:#705955}
+.cyclePanel>b{display:block;font-size:clamp(19px,5.7vw,26px);font-weight:500;letter-spacing:-.04em;margin-top:5px}
+.app .cyclePanel button.wide{min-height:42px;font-size:13px;font-weight:500;border:0;background:transparent;color:#654f48}
+.app .cyclePanel button.pill{background:#fff9}
+.phaseList{margin:14px -4px 10px;padding:16px;background:#fbf9f6;border-radius:18px}
+.phaseList h3{font-size:15px;margin:0 0 6px;font-weight:600}
+.phaseList div{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px;padding:11px 0;font-size:13px}
+.phaseList div+div{border-top:1px solid #67534916}
+.phaseList span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#889a81;margin-right:7px}
+.phaseList div:nth-of-type(2) span:before{background:#527464}
+.phaseList div:last-of-type span:before{background:#bd9976}
+.phaseList b{font-size:14px;font-weight:500;margin-left:auto}
+.phaseList p{margin:4px 0 0}
+.app .cyclePanel details{border-top:1px solid #58433c20;font-size:13px;line-height:1.65;padding:0;margin:0}
+.app .cyclePanel summary{font-size:13px;padding:12px 0;cursor:pointer}
+.cyclePanel .periodPrefs{order:1}
+.app .metricPicker{margin:8px 0 0;padding:0 14px;background:#eeeae6;border:0;border-radius:20px}
+.metricPicker summary b{font-size:15px;font-weight:500;line-height:1.5;padding:8px 0}
+.app .metricPicker .series{display:flex;flex-wrap:wrap;padding-bottom:12px}
+.app .metricPicker+.toggle{font-size:12px;color:#665951;min-height:42px;padding:0 6px}
+.app .metricPicker+.toggle b{font-weight:500;font-size:12px}
+.app section.plot{background:#f1ede9;border:0;margin-top:6px;padding:18px 14px 6px}
+.app .plot .trendHero{border:0;margin:0;padding:0 2px 14px}
+.app .trendHero>div{font-size:clamp(36px,11vw,50px);font-weight:500;overflow-wrap:anywhere;margin:6px 0}
+.app .trendHero small{font-size:12px;font-weight:400}
+.app .trendHero>small:first-child{font-size:14px;font-weight:500;color:#403937}
+.app .plot .row{background:#ffffffa8;padding:9px 12px;border-radius:14px;flex-wrap:wrap}
+.app .plot .row :is(span,b){font-size:13px;font-weight:500}
+.app .plot svg{font:12px system-ui,sans-serif;margin:12px 0 6px}
+.app .plot details{border-top:1px solid #58433c20;margin:0}
+.app .plot summary{font-size:12px;font-weight:400;color:#665951}

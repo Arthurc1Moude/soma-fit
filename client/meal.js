@@ -1,8 +1,10 @@
+import {localMeal} from "./insights.js"
 import {autoSearch} from "./search.js"
 import {displayName,catalog,findFoods,translate,total,kcalFor} from './foods.js?v=13'
 export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg,fg,meals,today,error}){
  const h=R.createElement,use=R.useState,heat=db.heat,editing=db.list.some(e=>e.id===entry.id)
- const [meta,setMeta]=use({meal:entry.meal||'午餐',time:entry.time,d:entry.d})
+ const [meta,setMeta]=use(()=>({meal:entry.meal||localMeal(entry.time),time:entry.time,d:entry.d}))
+ const manualMeal=R.useRef(editing||!!entry.meal)
  const [query,search]=use(''),[cat,category]=use('常用'),[count,limit]=use(24)
  const [cart,put]=use([]),[cur,select]=use(editing?entry:null),[qty,amount]=use(String(entry.quantity??1)),[grams,byGram]=use(!!entry.gramsMode)
  const [online,results]=use(null),[status,message]=use(''),[manual,setManual]=use(false)
@@ -46,7 +48,10 @@ export function Meal({react:R,entry,db,submit,batch,remove,ai,illustration,cs,cg
   if(all.length)batch(all.map(a=>({...a,...meta})))
  }
  const list=(rows,remote=false)=>h('div',{className:'mealList',key:cat+query},rows.map(a=>button([h('span',{key:'n'},displayName(a),remote&&h('small',{style:{display:'block',maxWidth:'100%',textAlign:'left'}},a.source)),h('small',{key:'k'},(heat?Math.round(a.kcal??a.rate)+' kcal / ':'')+(a.kcal==null?'100 g':a.unit))],()=>pick(a),'',{key:a.id})))
- const update=(k,v)=>setMeta({...meta,[k]:v})
+ const update=(k,v)=>{
+  if(k==='meal')manualMeal.current=true
+  setMeta({...meta,[k]:v,...(k==='time'&&v&&!manualMeal.current?{meal:localMeal(v)}:{})})
+ }
  const tab=(v,active,fn)=>button(v,fn,'',{key:v,'aria-pressed':active})
  const raw=()=>{select({...entry,name:query.trim(),source:'手动',note:'',v:'',food:undefined,estimate:undefined});setManual(true);jump()}
  const basket=cart.length>0&&h('section',{className:'basket'},h('strong',null,'本餐已选 · '+cart.length+' 项'+(heat?'　'+(cart.some(e=>!e.v)?'已知 ':'')+total(cart)+' kcal':'')),
