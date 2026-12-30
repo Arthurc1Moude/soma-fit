@@ -37,7 +37,10 @@
 .goalSlider input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--handle);height:44px;border:0;border-radius:30px}
 .goalSlider input::-moz-range-thumb{width:var(--handle);height:44px;border:0;border-radius:30px}
 .goalRail{position:absolute;inset:.5px var(--handle) .5px 0;pointer-events:none}
+.goalFill{position:absolute;top:-.5px;bottom:-.5px;left:0;width:calc(var(--fraction)*100% + var(--handle)/2);border-radius:24px 0 0 24px;background:var(--soma-primary);transition:width .16s ease-out}
+.goalRail i{position:absolute;display:block;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:white;transition:opacity .1s}
+.goalSlider input:active+.goalRail .goalFill{transition:none}
 .goalRail span{position:absolute;left:calc(var(--fraction)*100%);display:grid;place-items:center;white-space:nowrap;width:var(--handle);height:44px;border-radius:30px;border:1px solid #655b55;background:#fffdfa;box-shadow:0 2px 5px #45332712;transition:left .16s ease-out,box-shadow .15s}
 .goalSlider input:active+.goalRail span{transition:none;box-shadow:0 3px 9px #45332724}
 .goalSlider input:focus-visible+.goalRail span{outline:2px solid var(--espresso);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.goalRail span{transition:none}}
+@media(prefers-reduced-motion:reduce){.goalRail span,.goalFill,.goalRail i{transition:none}}
