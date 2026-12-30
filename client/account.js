@@ -1,3 +1,11 @@
+import {mergeProfile,sameProfile} from './reconcile.js'
+let baseline=null,conflict=null
+const copy=value=>JSON.parse(JSON.stringify(value))
+export function subscribe(update){
+ const listener=()=>update(account.data)
+ window.addEventListener('soma-merged',listener)
+ return ()=>window.removeEventListener('soma-merged',listener)
+}
 const GUEST='soma.local.1'
 let account={state:'guest'},queue=null,sending=null,timer,status='',error='',autoOpen=false
 const event='soma-sync'
@@ -10,7 +18,7 @@ async function api(method='GET',data){
  try{
   const r=await fetch('/api/account',{method,cache:'no-store',credentials:'same-origin',signal:c.signal,
    ...(method==='GET'?{}:{headers:{'Content-Type':'application/json','X-Soma':'account'},body:JSON.stringify({revision:account.revision,data})})})
-  if(!r.ok)throw new Error(({401:'登录已过期',409:'其他设备已更新记录，请先导出本页数据再重新加载',413:'记录过大，请先导出备份'})[r.status]||'同步失败，请重试')
+  if(!r.ok)throw Object.assign(new Error(({401:'登录已过期',409:'云端有新版本，正在核对记录',413:'记录过大，请先导出备份'})[r.status]||'同步失败，请重试'),{status:r.status})
   const result=await r.json()
   if(method!=='GET'&&!result.revision)throw Error('保存未确认')
   return result
@@ -25,7 +33,7 @@ export async function boot(){
   account=await api()
   autoOpen=!!pending&&!member()
   if(account.state==='guest'){if(pending)error='登录未完成，可重试或继续使用游客模式';else rememberGuest(true)}
-  if(member())status='已同步'
+  if(member()){baseline=copy(account.data);status='已同步'}
  }catch{account={state:'guest'};error='当前使用本机游客记录，点此重连账号'}
 }
 export function write(demo,key,data){
@@ -36,19 +44,50 @@ export function write(demo,key,data){
  emit()
  if(!timer&&!sending)timer=setTimeout(()=>{timer=null;flush()},180)
 }
+function adopt(remote,data){
+ baseline=copy(remote.data)
+ account={...remote,data}
+ queue=data
+ window.dispatchEvent(new Event('soma-merged'))
+}
+function resolveConflict(choice){
+ if(!conflict)return
+ const remote=conflict
+ const merged=mergeProfile(baseline,copy(account.data),remote.data,choice)
+ conflict=null;error=''
+ adopt(remote,merged.data)
+ flush()
+}
 async function flush(){
+ if(conflict)return false
  clearTimeout(timer);timer=null
  if(sending)return sending
  if(!queue)return !error
  sending=(async()=>{
+  let retries=0
   while(queue){
    const data=queue
    queue=null
    try{
     const saved=await api('PUT',data)
-    account.revision=saved.revision;account.updated=saved.updated
+    baseline=copy(data);account.revision=saved.revision;account.updated=saved.updated
     error=''
-   }catch(e){queue=queue||data;error=e.message;return false}
+   }catch(e){
+    if(e.status===409&&retries++<4){
+     try{
+      const remote=await api()
+      if(!sameProfile(account,remote))throw Error('账号已切换或档案已删除，已暂停保存。请返回原账号。')
+      const merged=mergeProfile(baseline,copy(account.data),remote.data)
+      if(merged.conflicts.length){
+       conflict=remote
+       throw Error(merged.conflicts.length+' 项内容在两端都有修改，请在账号中选择保留的版本。')
+      }
+      adopt(remote,merged.data)
+      continue
+     }catch(problem){e=problem}
+    }
+    queue=queue||data;error=e.status===409?'云端更新频繁，请重试同步。':e.message;return false
+   }
   }
   status='已同步'
   return true
@@ -60,7 +99,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&queue)flus
 window.addEventListener('online',()=>{if(queue)flush()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('soma-account'):null
-if(channel)channel.onmessage=()=>{if(member()){queue=null;clearTimeout(timer);location.reload()}}
+if(channel)channel.onmessage=()=>{if(member()){if(queue||sending){error='登录状态已变化，当前记录尚未同步';emit()}else location.reload()}}
 export async function erase(){
  if(!member()){if(confirm('清空此浏览器的游客记录和设置？无法撤销。')){localStorage.removeItem(GUEST);location.reload()}return}
  if(!confirm('永久删除 Soma 云端档案、全部健康记录和设置？本机游客数据和 ChatGPT 账号不受影响。'))return
@@ -114,7 +153,7 @@ export function Account({react:R,blank,demo}){
  isMember?h(R.Fragment,null,
  h('p',null,demo?'正在使用演示库，修改只保存在本机。':(error?'未同步':status)+' · '+new Date(account.updated).toLocaleString('zh-CN')),
  h('p',null,'饮食、运动、身体测量、经期、收藏与设置保存在该账号。其他设备登录后，刷新页面获取最新数据。聊天内容不参与同步。'),
- error&&btn('重试同步',()=>flush(),true),error&&btn('导出本页记录',exportPending),
+ conflict&&h('p',null,'只处理冲突项，其他记录自动合并。选择后会同步至当前账号。'),conflict&&btn('冲突项保留本页版本',()=>resolveConflict('local'),true),conflict&&btn('冲突项保留云端版本',()=>resolveConflict('remote')),error&&!conflict&&btn('重试同步',()=>flush(),true),error&&btn('导出本页记录',exportPending),
  btn('重新加载云端记录',()=>location.reload()),signout,btn('删除云端档案',erase)):
  isNew?h(R.Fragment,null,
  h('p',null,'使用当前 ChatGPT 身份注册。创建后，健康记录、视频收藏及设置将存入 Soma 云端，可在其他设备登录使用。'),

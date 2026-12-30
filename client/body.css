@@ -29,3 +29,15 @@
 .palette label{flex:1;min-width:0;text-align:center;font-size:.86rem}
 .palette input[type=color]{display:block;min-height:40px;width:100%;padding:3px;border:none;background:transparent;cursor:pointer}
 .palette input::-webkit-color-swatch{border:0;border-radius:8px}
+.week button.易孕窗口,.cycleKey .易孕窗口{background:#e6eae0;border:0;color:#384038}
+.week button.可能排卵,.cycleKey .可能排卵{background:#66785f;border:0;color:#fff}
+.week button.可能黄体,.cycleKey .可能黄体{background:#e8dedc;color:#514440}
+.week button.窗口外{background:transparent}
+.week button.预计开始{background:#f4e1da;border:1px solid #b17b70}
+.cycleKey{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin:12px 0;font-size:13px;font-weight:400;color:#605650}
+.cycleKey span{display:flex;align-items:center;gap:7px}
+.cycleKey i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px #5647341a}
+.cycleKey small{grid-column:1/-1;font-size:12px;line-height:1.6}
+.app .week+.legend{font-size:13px;line-height:1.55;margin-top:12px}
+.topbar button.syncWarning{position:static;width:100%;order:10;flex-basis:100%;font-size:13px}
+.app .topbar:has(.syncWarning){flex-wrap:wrap}

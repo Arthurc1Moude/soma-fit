@@ -18,7 +18,17 @@ for (const name of fs.readdirSync("client", { recursive: true })) {
 }
 const template=fs.readFileSync('scripts/cache-worker.txt','utf8')
 const hash=createHash('sha256').update(template).update(JSON.stringify(assets)).digest('hex').slice(0,16)
-const script=template.replace('CONTENT_HASH',hash).replace('FILE_LIST',JSON.stringify(Object.keys(assets)))
+// Use distinct paths, since older installed workers match only pathnames.
+const prefix='/static-'+hash
+for(const [path,[mime,encoded]] of Object.entries(assets)){
+ if(path!=='/index.html'&&!path.endsWith('.js'))continue
+ let source=Buffer.from(encoded,'base64').toString()
+ if(path==='/index.html')source=source.replace(/(src|href)="\//g,'$1="'+prefix+'/')
+ else if(path.startsWith('/assets/'))source=source.replace(/(from\s*")\//g,'$1'+prefix+'/')
+ assets[path]=[mime,Buffer.from(source).toString('base64')]
+}
+const paths=Object.keys(assets).map(p=>p==='/index.html'||p.endsWith('.jpg')?p:prefix+p)
+const script=template.replace('CONTENT_HASH',hash).replace('FILE_LIST',JSON.stringify(paths))
 assets['/sw.js']=['text/javascript',Buffer.from(script).toString('base64')]
 fs.mkdirSync("dist/.openai", { recursive: true });
 fs.mkdirSync("dist/server", { recursive: true });
@@ -26,7 +36,7 @@ fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
 fs.cpSync("drizzle", "dist/drizzle", {recursive:true});
 fs.writeFileSync(
   "dist/server/index.js",
-  "const assets=" +
+  "const prefix="+JSON.stringify(prefix)+";const assets=" +
     JSON.stringify(assets) +
     ";\n" +
     fs.readFileSync("client/products.js","utf8").split("export async function lookupProducts")[0].replaceAll("export function","function") + "\n" +

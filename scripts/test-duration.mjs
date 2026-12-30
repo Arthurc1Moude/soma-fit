@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {goalAt,Duration} from '../client/duration.js'
 let goal=0,drag=null
-const react={createElement:(type,props,...children)=>({type,...props,children}),useState:()=>[drag,v=>drag=v]}
+const current={current:0};const react={useRef:()=>current,createElement:(type,props,...children)=>({type,...props,children}),useState:()=>[drag,v=>drag=v]}
 const input=()=>Duration({react,goal,change:n=>goal=n}).children[0]
 assert.equal(input().value,8)
 for(const [index,n] of [15,30,45,60,75,90,105,120].entries()){
@@ -27,9 +27,13 @@ console.log('Duration checks passed')
 let pulses=[]
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{vibrate:ms=>pulses.push(ms)}})
 for(const n of [7.99,7.8,7.45,7.4,7.1,6.4])input().onChange({target:{value:n}})
-assert.deepEqual(pulses,[9,9])
+assert.deepEqual(pulses,[18,18])
 assert.equal(goal,105)
 const dots=Duration({react,goal,change:n=>goal=n}).children[1].children[1]
 assert.equal(dots.length,8)
 assert.equal(dots.filter(dot=>dot.style.opacity).length,6)
 console.log('Node and haptic checks passed')
+
+input().onChange({target:{value:7.51}})
+input().onChange({target:{value:4}})
+assert.deepEqual(pulses.slice(2),[[18,22,18],[18,22,18,22,18,22,18]])

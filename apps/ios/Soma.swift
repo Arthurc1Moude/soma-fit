@@ -28,7 +28,12 @@ struct Home: View {
         } message: {Text("离线版与在线版各自保存，切换前请完成保存。")}
     }
 }
-final class Handler: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
+final class Handler: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
+              (url.scheme == "soma" || url.host == "soma-daily-move.futurebush256.chatgpt.site") else {return}
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
     var failure: (() -> Void)?
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.host == "local",
@@ -66,6 +71,7 @@ struct Browser: UIViewRepresentable {
     func makeUIView(context:Context) -> WKWebView {
         let config=WKWebViewConfiguration()
         config.setURLSchemeHandler(context.coordinator,forURLScheme:"soma")
+        config.userContentController.add(context.coordinator, name:"somaTick")
         config.allowsInlineMediaPlayback=true
         let web=WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate=context.coordinator;web.uiDelegate=context.coordinator

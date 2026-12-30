@@ -3,7 +3,7 @@ const json = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const encoder = new TextEncoder();
 const valid = (id) => typeof id === "string" && /^[0-9a-f]{64}$/.test(id);
-async function vault(env, id, input) {
+async function vault(env, id, input, blob) {
   const key = await crypto.subtle.importKey(
     "raw",
     await crypto.subtle.digest(
@@ -23,9 +23,9 @@ async function vault(env, id, input) {
     );
     return new Blob([iv, body]).arrayBuffer();
   }
-  const obj = await env.BUCKET.get(id);
-  if (!obj) return null;
-  const bytes = new Uint8Array(await obj.arrayBuffer());
+  const obj = blob ? null : await env.BUCKET.get(id);
+  if (!blob && !obj) return null;
+  const bytes = new Uint8Array(blob || await obj.arrayBuffer());
   const raw = await crypto.subtle.decrypt(
     {
       name: "AES-GCM",
@@ -39,6 +39,7 @@ async function vault(env, id, input) {
 }
 async function api(req, env, path) {
   const b = env.BUCKET;
+  const owner=req.headers.get('oai-authenticated-user-id')||'';
   if (!env.SOMA_RELAY_TOKEN) return json({ ready: false }, 503);
   if (path === "/api/relay") {
     if (
@@ -54,22 +55,30 @@ async function api(req, env, path) {
         await b.list({ prefix: "answer/", limit: 500 })
       ).objects.filter((x) => Date.now() - x.uploaded.getTime() > 900000);
       if (items.length) await b.delete(items.map((x) => x.key));
-      const old = await b.head("pending");
-      if (old && Date.now() - old.uploaded.getTime() > 120000)
-        await b.delete("pending");
+      await env.DB.prepare("DELETE FROM soma_jobs WHERE expires<=?").bind(Date.now()).run()
+      const old=await b.head("pending")
+      if(old && Date.now()-old.uploaded.getTime()>120000)await b.delete("pending")
       await b.delete("connector.json");
       return json({ ok: true });
     }
     if (action === "take") {
-      const job = await vault(env, "pending");
-      if (job) await b.delete("pending");
-      return json(job && Date.now() - job.time < 120000 ? job : {});
+      // A single atomic statement claims a unique job even for simultaneous consumers.
+      for(let tries=0;tries<4;tries++){
+        const row=await env.DB.prepare("DELETE FROM soma_jobs WHERE seq=(SELECT seq FROM soma_jobs WHERE expires>? ORDER BY seq LIMIT 1) RETURNING ticket,payload").bind(Date.now()).first()
+        if(!row)return json({})
+        if(!await b.head("answer/"+row.ticket))continue
+        const job=await vault(env,"queue/"+row.ticket,undefined,row.payload)
+        if(job?.id===row.ticket)return json(job)
+      }
+      return json({})
     }
     if (!valid(id)) return json({}, 400);
     const name = "answer/" + id;
     if (action === "update") {
-      if (!(await b.head(name))) return json({ stop: true });
-      await b.put(name, await vault(env, name, result));
+      const previous=await vault(env,name)
+      if(!previous)return json({stop:true})
+      const next=previous.bound?{bound:true,owner:previous.owner,result}:result
+      await b.put(name, await vault(env, name, next));
       return json({ ok: true });
     }
     return json({}, 400);
@@ -96,11 +105,14 @@ async function api(req, env, path) {
   const data = JSON.parse(raw);
   if (valid(data.ticket)) {
     const name = "answer/" + data.ticket;
+    const current=await vault(env,name)
+    if(current?.bound&&current.owner!==owner)return json({error:'请使用原账号继续'},403)
     if (data.cancel) {
+      await env.DB.prepare("DELETE FROM soma_jobs WHERE ticket=?").bind(data.ticket).run();
       await b.delete(name);
       return json({ ok: true });
     }
-    const result = await vault(env, name);
+    const result=current?.bound?current.result:current;
     if (!result) return json({ error: "会话已过期" }, 410);
     if (result.done) await b.delete(name);
     return json(result);
@@ -123,9 +135,6 @@ async function api(req, env, path) {
     )
   )
     return json({ error: "消息无效或过长" }, 400);
-  const busy = () =>
-    json({ error: "Soma 正在处理其他请求，请稍后再试。" }, 429);
-  if (await b.head("pending")) return busy();
   const id =
     crypto.randomUUID().replaceAll("-", "") +
     crypto.randomUUID().replaceAll("-", "");
@@ -138,15 +147,15 @@ async function api(req, env, path) {
     time: Date.now(),
     client: req.headers.get("cf-connecting-ip") || "guest",
   };
-  await b.put(name, await vault(env, name, {}));
-  if (
-    !(await b.put("pending", await vault(env, "pending", job), {
-      onlyIf: { etagDoesNotMatch: "*" },
-    }))
-  ) {
-    await b.delete(name);
-    return busy();
-  }
+  await b.put(name, await vault(env, name, {bound:true,owner,result:{}}));
+  try {
+    const encrypted=await vault(env,"queue/"+id,job)
+    const inserted=await env.DB.prepare("INSERT INTO soma_jobs(ticket,expires,payload) SELECT ?,?,? WHERE (SELECT count(*) FROM soma_jobs WHERE expires>?)<100").bind(id,job.time+540000,encrypted,job.time).run()
+    if(inserted.meta.changes!==1){
+      await b.delete(name)
+      return json({error:"等候人数较多，请稍后重试。"},429)
+    }
+  }catch(err){await b.delete(name);throw err}
   return json({ ticket: id }, 202);
 }
 export default {
@@ -161,7 +170,7 @@ export default {
         return json({ error: "连接中断，请稍后重试。" }, 502);
       }
     }
-    const url = path === "/" ? "/index.html" : path;
+    const url = path === "/" ? "/index.html" : path.startsWith(prefix+"/") ? path.slice(prefix.length) : path;
     if (!Object.hasOwn(assets, url))
       return new Response("Not found", { status: 404 });
     const [type, bytes] = assets[url];
@@ -173,7 +182,7 @@ export default {
         headers: {
           "Content-Type": type,
           "Referrer-Policy": "strict-origin-when-cross-origin",
-          "Cache-Control": type.startsWith("text/html")
+          "Cache-Control": url==="/sw.js" || type.startsWith("text/html")
             ? "no-cache"
             : "public,max-age=3600",
           "X-Content-Type-Options": "nosniff",

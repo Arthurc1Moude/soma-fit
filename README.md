@@ -31,3 +31,10 @@ Soma AI 沿用原站的 BUCKET 绑定及 SOMA_RELAY_TOKEN 服务端机密。未�
 仅在受信任的 Sites 身份网关后运行账号接口。网关必须清除伪造的 oai-authenticated-user-id 和邮箱头并注入已验证身份。不可将 Worker 直接暴露到公网。启用 ChatGPT 登录和 DB 绑定，部署时附带 dist/drizzle 迁移。构建后运行 node scripts/test-account.mjs。
 
 游客选择由 soma_guest Cookie 记住一年。首次注册可复制游客档案，原始记录仍在本机。云端按账号保存个人档案，每份请求上限 1.5 MB，冲突时需先导出再刷新。演示记录与聊天内容不参与账号同步。
+## 训练库和数据来源
+
+- 常见早餐按典型份量和配方估算，具体以包装与称重为准。
+- 国际动作索引使用 [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) 的公共领域动作名称、主要肌群和器械字段。随包离线提供，SVG 动画按常用动作类型绘制。
+- 帕梅拉和 growingannanas 使用 [2022 年公开视频索引](https://www.kaggle.com/datasets/lostinworlds/fitness-youtubers) 中的 ID 和时长信息，课程分类按标题推断。脚本为 scripts/courses.py。Jo 的背部课程来自原频道。链接可用性及地区限制由 YouTube 决定。视频库不含视频文件。
+- 相机计次为实验功能，自愿开启后从 jsDelivr 和 Google 加载 MediaPipe Pose Landmarker。在浏览器中识别，不向 Soma 或 Mina 提交摄像画面。
+- 独立请求使用 D1 等待队列和加密的临时数据。中转端可同时发起多个 take，每次原子领取一个请求。实际推理并行度由外部接收程序及模型端决定。

@@ -1,3 +1,5 @@
+import {Counter} from "./counter.js"
+import {Library} from "./gym.js"
 import {Pose,Records,emptyRow} from "./sets.js"
 import {burn,weight} from "./energy.js?v=10"
 export const line=a=>a.timed?a.minutes+' 分钟'+(a.km?' · '+a.km+' km':''):a.sets.map(s=>(+s.kg?s.kg+' kg':'自重')+' × '+s.reps).join(' / ')
@@ -57,13 +59,14 @@ export function Notebook({react,db,entry,update,home,start,manual,edit,elapsed})
     h('div',{className:'logHead'},h(Pose,{h,name:a.name}),h('input',{value:a.name,placeholder:'输入动作，如坐姿髋外展','aria-label':'动作名称',maxLength:60,onChange:e=>patch(a.id,{name:e.target.value})}),
     btn('移除',()=>{if(confirm('移除这个动作和它的记录？'))put(rows.filter(b=>a.id!==b.id))})),
     h('div',{className:'kind'},[false,true].map(timed=>btn(timed?'时长':'按组',()=>patch(a.id,{timed}),'',{key:String(timed),'aria-pressed':a.timed===timed}))),
+    !a.timed&&/深蹲|squat|^(?:哑铃|杠铃|锤式|绳索|集中)弯举|biceps curl|hammer curl/i.test(a.name)&&h(Counter,{key:a.name,react,curl:/弯举|curl/i.test(a.name),apply:n=>{if(a.sets.at(-1).reps&&!confirm('覆盖最后一组次数？'))return false;patchSet(a.sets.length-1,{reps:String(n)});return true}}),
     last&&h('div',{className:'previous'},h('p',null,'上次 '+old.d+(a.timed?' · '+line(last):' · '+last.sets.length+' 组')),btn('沿用上次',()=>{if((a.timed?a.minutes||a.km:a.sets.some(s=>s.kg||s.reps))&&!confirm('用上次数据替换当前输入？'))return;patch(a.id,a.timed?{minutes:last.minutes,km:last.km}:{sets:last.sets.map(s=>({...s}))})})),
     a.timed?h('div',{className:'duration'},h('label',null,'分钟',num('分钟',a.minutes,minutes=>patch(a.id,{minutes}),'必填')),h('label',null,'公里',num('公里',a.km,km=>patch(a.id,{km}),'可选'))):
     h('div',null,h('div',{className:'setRow'},'组',h('span',null,'重量 kg'),h('span',null,'次数')),
      a.sets.map((s,j)=>h('div',{key:j},last?.sets[j]&&h('small',{className:'lastSet'},'上次 · '+(+last.sets[j].kg?last.sets[j].kg+' kg':'自重')+' × '+last.sets[j].reps+' 次'),h('div',{className:'setRow'},j+1,num('重量',s.kg,kg=>patchSet(j,{kg}),'自重'),num('次数',s.reps,reps=>patchSet(j,{reps}),'必填'),btn('−',()=>patch(a.id,{sets:a.sets.filter((_,n)=>j!==n)}),'',{disabled:a.sets.length===1,'aria-label':'删除第'+(j+1)+'组'})))),
      btn('＋ 下一组',()=>patch(a.id,{sets:[...a.sets,{...a.sets.at(-1)}]}),'wide')))
   }),
-  btn('＋ 添加动作',()=>newRow(),'wide addMove'),
+  h(Library,{react,pose:Pose,add:(name,timed)=>put([...rows,emptyRow(name,timed)])}),btn('＋ 添加动作',()=>newRow(),'wide addMove'),
   h('div',{className:'recent'},[...new Set([...names,'坐姿髋外展','哑铃高脚杯深蹲','哑铃弓步蹲','坐姿器械腿弯举','坐姿腿内收','臀推','跑步','拉伸'])].map(name=>btn(name,()=>put([...rows,emptyRow(name,recent.find(a=>a.name===name)?.timed??['跑步','拉伸'].includes(name))]),'',{key:name}))),
   !validLog(rows)&&h('p',{role:'status'},'请补全动作名和次数或分钟，重量留空表示自重。'),
   h('small',null,db.heat?'动作明细不重复计时。热量按整场有效时长估算。':'动作明细不重复计时。'))

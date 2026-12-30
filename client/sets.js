@@ -1,4 +1,6 @@
+import {Animated} from "./poses.js"
 export function Pose({h,name}){
+ if(name&&!(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches))return h(Animated,{h,name})
  const squat=/深蹲/.test(name),lunge=/弓步|箭步/.test(name),seated=/坐姿|髋|腿弯举|内收/.test(name)
  const head=squat?35:lunge?32:30,neck=squat?22:lunge?21:19
  const path=(d,stroke,width)=>h('path',{d,fill:'none',stroke,strokeWidth:width,strokeLinecap:'round',strokeLinejoin:'round'})

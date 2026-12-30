@@ -1,3 +1,4 @@
+import {breakfast} from "./breakfast.js"
 import usda from './usda.js'
 const chinese={170859:"淡奶油",
  172470:'花生酱',172469:'颗粒花生酱',172458:'低脂花生酱',174266:'含盐花生酱',168588:'杏仁酱',168604:'芝麻酱',168000:'巧克力榛子酱',168597:'腰果酱',171009:'蛋黄酱',172454:'自制鹰嘴豆泥',174289:'鹰嘴豆泥',169640:'蜂蜜',169661:'枫糖浆',171413:'橄榄油',173410:'有盐黄油',170554:'奇亚籽',169414:'亚麻籽',170187:'核桃仁',169426:'盐焗开心果',171705:'牛油果',168917:'熟藜麦',168872:'燕麦麸皮',170894:'无脂希腊酸奶',173420:'菲达奶酪'
@@ -44,10 +45,11 @@ export function catalog(cs,cg,fg){
  const match=desc.match(/([\d.]+)\s*kcal\/100\s*g/i)
  return {id:'s'+i,name,unit,kcal,desc,keywords:normal(name+' '+alias),category:cat||categories[i],source:fg.has(name)?'示例配方':cg.has(name)?'Health Canada 2008':'中国食物成分表第 6 版',rate:match?+match[1]:undefined,grams:match?Number(desc.match(/([\d.]+)\s*g/)?.[1]||100):undefined}
  })
- return [...basic,...featured.map(id=>({...extra.find(f=>f.id==='u'+id),category:'酱料'})),...extra.filter(f=>chinese[f.id.slice(1)]&&!featured.includes(+f.id.slice(1))).map(f=>({...f,category:({171705:'果蔬',168917:'主食',168872:'主食',170894:'乳品',173420:'乳品'})[f.id.slice(1)]||'小食'}))].map(classify)
+ const regional=breakfast.map(([name,alias,grams,rate,unit,category="主食"],i)=>({id:"regional"+i,name,keywords:normal(name+" "+alias),unit,grams,rate,category,kcal:Math.round(grams*rate/100),source:"常见配方估算",desc:"每"+unit+"约 "+grams+" g · "+rate+" kcal/100 g · 配方估算"})).filter(a=>!basic.some(b=>a.name===b.name))
+ return [...basic,...regional,...featured.map(id=>({...extra.find(f=>f.id==='u'+id),category:'酱料'})),...extra.filter(f=>chinese[f.id.slice(1)]&&!featured.includes(+f.id.slice(1))).map(f=>({...f,category:({171705:'果蔬',168917:'主食',168872:'主食',170894:'乳品',173420:'乳品'})[f.id.slice(1)]||'小食'}))].map(classify)
 }
 export function findFoods(base,query,category,history=[]){
- const q=normal(query)
+ const q=normal(query).replace(/^(?:一|1)(?:个|個|只|块|份|碗|杯)(?=.)/,"")
  if(!q){
   if(category==='常用'){
    const counts=new Map()

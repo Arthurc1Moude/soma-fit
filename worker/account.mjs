@@ -9,7 +9,10 @@ async function accountApi(request,env){
  if(read){
   const row=await db.prepare('SELECT revision,payload,updated FROM soma_profiles WHERE owner_id=?').bind(owner).first()
   const email=request.headers.get('oai-authenticated-user-email')||''
-  return reply(row?{state:'member',email,revision:row.revision,updated:row.updated,data:JSON.parse(row.payload)}:{state:'new',email})
+  // Bound to the site identity and the current profile lifetime.
+  const lifetime=row?.revision.includes('.')?row.revision.split('.')[0]:'legacy'
+  const scope=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([owner,lifetime])))),v=>v.toString(16).padStart(2,'0')).join('')
+  return reply(row?{state:'member',scope,email,revision:row.revision,updated:row.updated,data:JSON.parse(row.payload)}:{state:'new',email})
  }
  if(!['POST','PUT','DELETE'].includes(request.method))return reply({},405)
  if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('content-type')!=='application/json'||request.headers.get('x-soma')!=='account')return reply({},403)
@@ -21,7 +24,8 @@ async function accountApi(request,env){
  const tag=body?.revision
  if(request.method!=='POST'&&typeof tag!=='string')return reply({},400)
  let result
- const revision=crypto.randomUUID(),updated=Date.now()
+ const lifetime=request.method==='POST'?crypto.randomUUID():tag.includes('.')?tag.split('.')[0]:''
+ const revision=(lifetime?lifetime+'.':'')+crypto.randomUUID(),updated=Date.now()
  if(request.method==='DELETE'){
   result=await db.prepare('DELETE FROM soma_profiles WHERE owner_id=? AND revision=?').bind(owner,tag).run()
  }else{

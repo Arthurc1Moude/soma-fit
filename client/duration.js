@@ -3,13 +3,20 @@ const last=goals.length-1
 export const goalAt=p=>goals[Math.max(0,Math.min(last,Math.round(p)))]
 export function Duration({react,goal,change}){
  const h=react.createElement
+ const current=react.useRef(goal)
  const [drag,setDrag]=react.useState(null)
  const position=drag??goals.indexOf(goal)
  const label=goal?goal+' 分钟':'自由'
  function commit(value){
-  if(value===goal)return
+  if(value===current.current)return
+  const count=Math.abs(goals.indexOf(value)-goals.indexOf(current.current))
+  current.current=value
   change(value)
-  try{globalThis.navigator?.vibrate?.(9)}catch{}
+  try{
+   const bridge=globalThis.webkit?.messageHandlers?.somaTick
+   if(bridge)bridge.postMessage(count)
+   else globalThis.navigator?.vibrate?.(count===1?18:Array.from({length:count*2-1},(_,i)=>i%2?22:18))
+  }catch{}
  }
  function move(p){
   setDrag(p)
