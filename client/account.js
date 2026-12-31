@@ -130,33 +130,45 @@ function exportPending(){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(account.data)],{type:'application/json'}))
  a.download='soma-unsynced.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-async function avatarFromFile(file){
- if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('请选择 8 MB 以内的 JPG、PNG 或 WebP 照片')
+async function profileImageFromFile(file,width,height,maxLength,label){
+ if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('请选择 8 MB 以内的 JPG、PNG 或 WebP 图片')
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),image=new Image()
   image.onerror=()=>{URL.revokeObjectURL(url);reject(Error('无法读取这张照片'))}
   image.onload=()=>{
    try{
-    const side=256,edge=Math.min(image.naturalWidth,image.naturalHeight)
     const canvas=document.createElement('canvas')
-    canvas.width=side;canvas.height=side
-    canvas.getContext('2d').drawImage(image,(image.naturalWidth-edge)/2,(image.naturalHeight-edge)/2,edge,edge,0,0,side,side)
+    const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight)
+    const cropWidth=width/scale,cropHeight=height/scale
+    canvas.width=width;canvas.height=height
+    canvas.getContext('2d').drawImage(image,(image.naturalWidth-cropWidth)/2,(image.naturalHeight-cropHeight)/2,cropWidth,cropHeight,0,0,width,height)
     let data=canvas.toDataURL('image/jpeg',.82)
-    if(data.length>140000)data=canvas.toDataURL('image/jpeg',.62)
-    if(data.length>140000)throw Error('照片无法压缩到合适大小，请换一张')
+    if(data.length>maxLength)data=canvas.toDataURL('image/jpeg',.62)
+    if(data.length>maxLength)throw Error(label+'无法压缩到合适大小，请换一张')
     resolve(data)
    }catch(e){reject(e)}finally{URL.revokeObjectURL(url)}
   }
   image.src=url
  })
 }
+const avatarFromFile=file=>profileImageFromFile(file,256,256,140000,'头像')
+const wallpaperFromFile=file=>profileImageFromFile(file,1200,500,300000,'壁纸')
 export function Account({react:R,blank,demo}){
  const h=R.createElement,[busy,setBusy]=R.useState(false),[,refresh]=R.useState(0),
   [showAuth,setShowAuth]=R.useState(false),[showEmail,setShowEmail]=R.useState(false),[authMode,setAuthMode]=R.useState('signin'),
   [email,setEmail]=R.useState(''),[password,setPassword]=R.useState(''),[notice,setNotice]=R.useState(''),
   [username,setUsername]=R.useState(account.profile?.username||''),[displayName,setDisplayName]=R.useState(account.profile?.display_name||''),
-  [avatar,setAvatar]=R.useState(account.profile?.avatar||''),[view,setView]=R.useState('home')
+  [avatar,setAvatar]=R.useState(account.profile?.avatar||''),[bio,setBio]=R.useState(account.profile?.bio||''),
+  [wallpaper,setWallpaper]=R.useState(account.profile?.wallpaper||''),[view,setView]=R.useState('home'),
+  [settingsField,setSettingsField]=R.useState(''),[screenDirection,setScreenDirection]=R.useState('forward')
  const isMember=member(),signedIn=isMember||account.state==='new',needsProfile=signedIn&&account.needsProfile!==false&&!account.profile
+ const openProfileSettings=()=>{setScreenDirection('forward');setSettingsField('');setView('profile-settings')}
+ const openProfileField=field=>{setScreenDirection('forward');setSettingsField(field)}
+ const backProfileSettings=()=>{
+  setScreenDirection('back')
+  if(settingsField)setSettingsField('')
+  else setView('home')
+ }
  const guest=localStorage.getItem(GUEST),authAvailable=account.authAvailable===true,authUnavailable=account.authAvailable===false
  R.useEffect(()=>{
   const sync=()=>refresh(n=>n+1)
@@ -164,8 +176,11 @@ export function Account({react:R,blank,demo}){
   return ()=>window.removeEventListener(event,sync)
  },[])
  R.useEffect(()=>{
-  if(account.profile){setUsername(account.profile.username);setDisplayName(account.profile.display_name||'');setAvatar(account.profile.avatar)}
- },[account.profile?.username,account.profile?.display_name,account.profile?.avatar])
+  if(account.profile){
+   setUsername(account.profile.username);setDisplayName(account.profile.display_name||'')
+   setAvatar(account.profile.avatar);setBio(account.profile.bio||'');setWallpaper(account.profile.wallpaper||'')
+  }
+ },[account.profile?.username,account.profile?.display_name,account.profile?.avatar,account.profile?.bio,account.profile?.wallpaper])
  R.useEffect(()=>{
   if(!showAuth&&!needsProfile)return
   const modal=document.querySelector('.account-modal-backdrop .account-modal')
@@ -227,13 +242,15 @@ export function Account({react:R,blank,demo}){
    rememberGuest(false);location.reload()
   }catch(e){error=e.message;setBusy(false);emit()}
  }
- async function saveEditableProfile(){
+ async function saveProfileField(field,value){
   if(busy)return
   setBusy(true);error=''
   try{
-   const result=await postJson('/api/account/profile',{displayName,avatar},'account','PUT')
-   account.profile=result.profile;setDisplayName(result.profile.display_name);setAvatar(result.profile.avatar)
-   setView('home');setBusy(false);refresh(n=>n+1)
+   const result=await postJson('/api/account/profile',{[field]:value},'account','PUT')
+   account.profile=result.profile
+   setUsername(result.profile.username);setDisplayName(result.profile.display_name)
+   setAvatar(result.profile.avatar);setBio(result.profile.bio||'');setWallpaper(result.profile.wallpaper||'')
+   setScreenDirection('back');setSettingsField('');setBusy(false);refresh(n=>n+1)
   }catch(e){error=e.message;setBusy(false);emit()}
  }
  async function signout(){
@@ -253,11 +270,24 @@ export function Account({react:R,blank,demo}){
   catch(problem){error=problem.message;emit()}
   input.value=''
  }
+ async function chooseWallpaper(e){
+  const input=e.currentTarget,file=input.files?.[0]
+  if(!file)return
+  try{setWallpaper(await wallpaperFromFile(file));error=''}
+  catch(problem){error=problem.message;emit()}
+  input.value=''
+ }
  const avatarPicker=h('div',{className:'account-avatar-picker'},
   avatar?h('img',{src:avatar,alt:'头像预览',className:'account-avatar'}):h('div',{className:'account-avatar account-avatar-empty','aria-hidden':true},'S'),
   h('label',{className:'account-action account-photo-button'},avatar?'更换照片':'选择头像照片',
-   h('input',{type:'file',accept:'image/*',disabled:busy,onChange:chooseAvatar,'aria-label':'选择头像照片'})),
+   h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',disabled:busy,onChange:chooseAvatar,'aria-label':'选择头像照片'})),
   h('p',null,'照片会裁切为正方形并压缩后保存。'))
+ const wallpaperPicker=h('div',{className:'account-wallpaper-picker'},
+  wallpaper?h('img',{src:wallpaper,alt:'主页壁纸预览',className:'account-wallpaper-preview'}):h('div',{className:'account-wallpaper-preview account-wallpaper-default','aria-hidden':true},'默认背景'),
+  h('label',{className:'account-action account-photo-button'},wallpaper?'更换壁纸':'选择壁纸图片',
+   h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',disabled:busy,onChange:chooseWallpaper,'aria-label':'选择主页壁纸'})),
+  wallpaper&&h('button',{type:'button',className:'account-action',disabled:busy,onClick:()=>setWallpaper('')},'恢复默认壁纸'),
+  h('p',null,'图片会裁切并压缩后保存到你的账号。'))
  const profileForm=h(R.Fragment,null,
   h('p',null,'选一张头像并设置用户名。Soma 会为你生成一个中文昵称，你之后可以在个人资料设置里修改。'),
   avatarPicker,
@@ -271,8 +301,9 @@ export function Account({react:R,blank,demo}){
  const infoCard=(title,rows)=>h('section',{className:'account-info-card'},
   h('h2',null,title),
   h('dl',null,rows.map(([label,value])=>h('div',{className:'account-info-row',key:label},h('dt',null,label),h('dd',null,value)))))
- const profileHero=(name,handle,photo,editable=false,guestProfile=false)=>h('div',{className:'account-profile-shell'},
-  h('div',{className:'account-cover','aria-hidden':true}),
+ const profileHero=(name,handle,photo,editable=false,guestProfile=false,bioText='',wallpaperImage='')=>h('div',{className:'account-profile-shell'},
+  h('div',{className:'account-cover'+(wallpaperImage?' account-cover-custom':''),'aria-hidden':true},
+   wallpaperImage&&h('img',{src:wallpaperImage,alt:'',className:'account-cover-image'})),
   h('div',{className:'account-identity-card'},
    photo?h('img',{src:photo,alt:'个人头像',className:'account-avatar account-profile-avatar'}):h('div',{className:'account-avatar account-avatar-empty account-profile-avatar','aria-hidden':true},'S'),
    h('div',{className:'account-identity-copy'},
@@ -281,25 +312,65 @@ export function Account({react:R,blank,demo}){
      guestProfile&&h('button',{type:'button',className:'account-signin-cta',onClick:()=>setShowAuth(true)},
       h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
        h('circle',{cx:12,cy:8,r:4}),h('path',{d:'M4 21a8 7 0 0 1 16 0'})),
-      '登录')),
-    h('span',null,handle)),
-   editable&&h('button',{type:'button',className:'account-profile-link',onClick:()=>setView('profile-settings')},
-    h('span',null,'个人资料设置'),h('small',null,'修改昵称与头像'),h('span',{className:'account-profile-chevron','aria-hidden':true},'›'))))
+      '登录'),
+     editable&&h('button',{type:'button',className:'account-signin-cta account-profile-cta',onClick:openProfileSettings},
+      h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
+       h('circle',{cx:12,cy:12,r:10}),h('circle',{cx:12,cy:9, r:3}),h('path',{d:'M6.5 18a5.5 5.5 0 0 1 11 0'})),
+      '资料')),
+    h('span',null,handle),
+    editable&&h('p',{className:'account-profile-bio'},bioText||'添加一句简介'))))
  const memberInfo=infoCard('账号资料',[['邮箱',account.email||'未关联邮箱'],['登录方式',providerName],['加入时间',joined]])
- const settingsForm=h(R.Fragment,null,
-  h('p',null,'调整显示昵称和头像。用户名仅在首次设置时填写，之后保持不变。'),
-  avatarPicker,
-  h('label',{className:'account-field'},'显示昵称',h('input',{type:'text',minLength:2,maxLength:24,value:displayName,required:true,onChange:e=>setDisplayName(e.currentTarget.value),placeholder:'输入昵称'})),
-  h('label',{className:'account-field'},'用户名',h('input',{type:'text',value:'@'+username,readOnly:true,'aria-readonly':true})),
-  btn(busy?'保存中…':'保存个人资料',saveEditableProfile,true),
-  h('button',{type:'button',className:'account-action',disabled:busy,onClick:()=>setView('home')},'取消'))
+ const settingRows=[
+  ['avatar','头像',avatar?'已设置':'选择一张照片'],
+  ['wallpaper','背景壁纸',wallpaper?'自定义壁纸':'默认背景'],
+  ['displayName','显示名称',displayName||'设置显示名称'],
+  ['username','用户名','@'+username],
+  ['bio','简介',bio||'添加个人简介']
+ ]
+ const settingsList=h('div',{className:'account-profile-settings-list'},
+  settingRows.map(([field,label,value])=>h('button',{type:'button',className:'account-setting-row',key:field,onClick:()=>openProfileField(field)},
+   h('span',{className:'account-setting-copy'},h('strong',null,label),h('small',null,value)),
+   h('span',{className:'account-setting-chevron','aria-hidden':true},'›'))))
+ const editorTitles={avatar:'头像',wallpaper:'背景壁纸',displayName:'显示名称',username:'用户名',bio:'简介'}
+ const editorDescriptions={
+  avatar:'更新显示在个人资料中的头像。',
+  wallpaper:'选择个人主页顶部显示的背景图片。',
+  displayName:'此名称会显示在你的个人主页中。',
+  username:'用户名用于识别你的资料，需为 2–24 个中英文字符、数字或空格。',
+  bio:'用一句话介绍自己，最多 120 个字符。'
+ }
+ const editorControl=()=>{
+  if(settingsField==='avatar')return avatarPicker
+  if(settingsField==='wallpaper')return wallpaperPicker
+  if(settingsField==='displayName')return h('label',{className:'account-field'},'显示名称',h('input',{type:'text',minLength:2,maxLength:24,value:displayName,required:true,onChange:e=>setDisplayName(e.currentTarget.value),placeholder:'输入显示名称'}))
+  if(settingsField==='username')return h('label',{className:'account-field'},'用户名',h('input',{type:'text',autoComplete:'username',minLength:2,maxLength:24,value:username,required:true,onChange:e=>setUsername(e.currentTarget.value),placeholder:'2–24 个字符'}))
+  if(settingsField==='bio')return h(R.Fragment,null,
+   h('label',{className:'account-field'},'简介',h('textarea',{maxLength:120,value:bio,onChange:e=>setBio(e.currentTarget.value),placeholder:'写一句简短的自我介绍'})),
+   h('small',{className:'account-bio-count'},Array.from(bio).length+' / 120'))
+  return null
+ }
+ const editorValue=()=>({avatar,wallpaper,displayName,username,bio})[settingsField]
+ const editorContent=settingsField?h('div',{className:'account-profile-editor'},
+  h('p',null,editorDescriptions[settingsField]),
+  editorControl(),
+  h('div',{className:'account-profile-editor-actions'},
+   h('button',{type:'button',className:'account-action primary',disabled:busy,onClick:()=>saveProfileField(settingsField,editorValue())},busy?'保存中…':'保存'),
+   h('button',{type:'button',className:'account-action',disabled:busy,onClick:backProfileSettings},'取消'))):settingsList
+ const profileSettingsPage=h('div',{className:'account-settings-screen account-settings-screen-'+screenDirection,key:'settings-'+(settingsField||'list')},
+  h('header',{className:'account-page-header'},
+   h('button',{type:'button',className:'account-back',onClick:backProfileSettings,'aria-label':settingsField?'返回资料设置':'返回我的主页'},'‹'),
+   h('h1',null,settingsField?editorTitles[settingsField]:'个人资料')),
+  error&&h('p',{role:'alert'},error),
+  h('div',{className:'account-page-content'},settingsField?editorContent:settingsList))
  const syncCard=h('section',{className:'account-sync-card'},
   h('div',null,h('strong',null,demo?'演示档案':'云端健康档案'),h('span',null,demo?'演示数据仅保存在本机':'个人账号与健康记录分开管理')),
   h('span',{className:'account-sync-status'},demo?'演示模式':error?'同步受阻':status||'已同步'),
   h('small',null,demo?'不会修改云端档案':'最近更新 · '+lastSync))
  const authDialog=showAuth&&h('div',{className:'account-modal-backdrop',onClick:e=>{if(e.target===e.currentTarget){setShowAuth(false);setShowEmail(false)}}},
   h('section',{className:'account-modal',role:'dialog','aria-modal':true,'aria-labelledby':'account-auth-title'},
-   h('button',{type:'button',className:'account-modal-close','aria-label':'关闭登录窗口',onClick:()=>{setShowAuth(false);setShowEmail(false)}},'×'),
+   h('button',{type:'button',className:'account-modal-close','aria-label':'关闭登录窗口',onClick:()=>{setShowAuth(false);setShowEmail(false)}},
+    h('svg',{width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},
+     h('path',{d:'M6 6l12 12M18 6L6 18'}))),
    h('h2',{id:'account-auth-title'},'登录或创建账号'),
    h('p',null,'登录后可在其他设备同步你的 Soma 资料。'),
    h('div',{className:'account-auth-options'},
@@ -316,12 +387,9 @@ export function Account({react:R,blank,demo}){
      h('button',{type:'submit',className:'account-action primary',disabled:busy||!authAvailable},busy?'请稍候…':authMode==='signup'?'创建 Soma 账号':'登录'))),
    error&&h('p',{role:'alert'},error)))
  return h('section',{className:'account-page'+(view==='profile-settings'?' account-page-settings':' account-page-home'),'aria-label':view==='profile-settings'?'个人资料设置':'我的主页'},
-  view==='profile-settings'&&h('header',{className:'account-page-header'},
-   h('button',{type:'button',className:'account-back',onClick:()=>setView('home'),'aria-label':'返回我的主页'},'‹'),
-   h('h1',null,'个人资料设置')),
+  view==='profile-settings'&&signedIn&&account.profile?profileSettingsPage:
   h('div',{className:'account-page-content'},
    error&&h('p',{role:'alert'},error),
-   view==='profile-settings'&&isMember&&account.profile?h(R.Fragment,null,settingsForm):
    !signedIn?h(R.Fragment,null,
     profileHero('本机游客','@local','',false,true),
     h('p',{className:'account-guest-note'},'健康记录和设置保存在此浏览器。创建账号后可开启跨设备同步。'),
@@ -336,14 +404,14 @@ export function Account({react:R,blank,demo}){
       profileForm))):
    account.state==='new'?h(R.Fragment,null,
     h('h2',null,'准备好开始使用'),
-    profileHero(account.profile?.display_name||'新朋友','@'+account.profile?.username,account.profile?.avatar,true),
+    profileHero(account.profile?.display_name||'新朋友','@'+account.profile?.username,account.profile?.avatar,true,false,account.profile?.bio||'',account.profile?.wallpaper||''),
     memberInfo,
     h('p',null,'健康记录、收藏与设置将同步到此账号。'),
     guest&&btn('导入游客记录并开始',()=>register(true),true),
     btn('创建空白档案',()=>register(false),!guest),
     signoutButton):
    h(R.Fragment,null,
-    profileHero(account.profile?.display_name||'Soma 朋友','@'+account.profile?.username,account.profile?.avatar,true),
+    profileHero(account.profile?.display_name||'Soma 朋友','@'+account.profile?.username,account.profile?.avatar,true,false,account.profile?.bio||'',account.profile?.wallpaper||''),
     h('div',{className:'account-personal-grid'},memberInfo,syncCard),
     conflict&&h('p',null,'只处理冲突项，其他记录自动合并。选择后会同步至当前账号。'),
     conflict&&btn('冲突项保留本页版本',()=>resolveConflict('local'),true),
@@ -354,6 +422,6 @@ export function Account({react:R,blank,demo}){
      btn('重新加载云端记录',()=>location.reload()),
      btn('导出本页记录',exportPending),
      signoutButton,
-     btn('删除云端档案',erase))))
+      btn('删除云端档案',erase))))
   ,authDialog)
 }

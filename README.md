@@ -30,7 +30,7 @@ Soma AI 沿用原站的 BUCKET 绑定及 SOMA_RELAY_TOKEN 服务端机密。未�
 
 账号使用 Supabase Auth：邮箱密码、Google OAuth 和 Apple OAuth。Worker 运行环境需配置 `SUPABASE_URL` 与 `SUPABASE_ANON_KEY`，不要把密钥提交到仓库；不需要 service-role key。Supabase 中启用邮箱密码和邮箱验证（关闭 autoconfirm 以使用 PKCE），为生产环境配置 SMTP，并配置 Google、Apple 提供方。将站点回调地址 `https://<站点域名>/api/auth/callback` 加入允许的重定向 URL，站点地址也需设置为实际域名。部署时应用 `dist/drizzle` 中按序排列的迁移，并运行 `node scripts/test-account.mjs`。
 
-Supabase 会话只保存在 HttpOnly Cookie 中；健康档案和裁切压缩后的头像由 D1 保存。首次登录时在弹出的资料卡片中设置一次用户名，Soma 会生成可在“我”页面个人资料设置中修改的中文昵称；用户名之后保持不变。游客记录保存在本机，注册后可选择导入，原始记录仍留在本机。每份健康档案请求上限 1.5 MB，冲突时需先导出再刷新。演示记录与聊天内容不参与账号同步。
+Supabase 会话只保存在 HttpOnly Cookie 中；健康档案和裁切压缩后的头像、主页壁纸由 D1 保存。首次登录时在弹出的资料卡片中设置用户名，之后可在“我”页面的“资料”中修改用户名、显示名称、简介、头像和主页壁纸。游客记录保存在本机，注册后可选择导入，原始记录仍留在本机。每份健康档案请求上限 1.5 MB，冲突时需先导出再刷新。演示记录与聊天内容不参与账号同步。
 
 此前由 ChatGPT 身份创建的云端档案仍保留在 D1，但旧身份与 Supabase 用户 ID 不同，不会自动关联。切换生产登录前，需要为已有用户安排单独的数据迁移或导出/导入。
 ## 训练库和数据来源
