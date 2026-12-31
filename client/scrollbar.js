@@ -124,21 +124,7 @@ function updateScrollbarBounds() {
     })
 
     for (const overlay of bottomOverlays) {
-      const controls = [...overlay.querySelectorAll(
-        'button, [role="button"], a[href], input:not([type="hidden"]), select, textarea',
-      )].filter(control => {
-        const style = getComputedStyle(control)
-        const rect = control.getBoundingClientRect()
-        return style.display !== 'none' &&
-          style.visibility !== 'hidden' &&
-          Number(style.opacity) > 0 &&
-          rect.width > 0 &&
-          rect.height > 0
-      })
-      const controlTop = controls.length
-        ? Math.min(...controls.map(control => control.getBoundingClientRect().top))
-        : overlay.getBoundingClientRect().top
-      boundary = Math.min(boundary, controlTop)
+      boundary = Math.min(boundary, overlay.getBoundingClientRect().top)
     }
   }
 
