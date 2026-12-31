@@ -181,31 +181,45 @@ async function accountProfileApi(request,env){
  if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('content-type')!=='application/json'||request.headers.get('x-soma')!=='account')return accountReply({},403,cookies)
  if(!env.DB)return accountReply({error:'暂时无法连接数据库'},503,cookies)
  const length=Number(request.headers.get('content-length')||0)
- if(length>150000)return accountReply({error:'照片过大，请重新选择'},413,cookies)
+ if(length>350000)return accountReply({error:'图片过大，请重新选择'},413,cookies)
  let body
  try{
   const raw=await request.text()
-  if(new TextEncoder().encode(raw).length>150000)return accountReply({error:'照片过大，请重新选择'},413,cookies)
+  if(new TextEncoder().encode(raw).length>350000)return accountReply({error:'图片过大，请重新选择'},413,cookies)
   body=JSON.parse(raw)
  }catch{return accountReply({error:'请求格式无效'},400,cookies)}
- const current=await env.DB.prepare('SELECT username,avatar,display_name FROM soma_user_profiles WHERE owner_id=?').bind(session.user.id).first()
+ if(!body||typeof body!=='object'||Array.isArray(body))return accountReply({error:'请求格式无效'},400,cookies)
+ const current=await env.DB.prepare('SELECT username,avatar,display_name,bio,wallpaper FROM soma_user_profiles WHERE owner_id=?').bind(session.user.id).first()
  if(request.method==='POST'&&current)return accountReply({error:'用户名仅可在首次设置时创建'},409,cookies)
  if(request.method==='PUT'&&!current)return accountReply({error:'账号资料尚未设置，请重新登录后重试'},409,cookies)
- const username=request.method==='POST'&&typeof body?.username==='string'?body.username.trim():current?.username
- const displayName=request.method==='POST'?randomDisplayName():typeof body?.displayName==='string'?body.displayName.trim():''
- const avatar=typeof body?.avatar==='string'?body.avatar:current?.avatar
- if(request.method==='POST'&&(Array.from(username||'').length<2||Array.from(username||'').length>24||!/^[\p{L}\p{N}_ -]+$/u.test(username||'')))return accountReply({error:'用户名需为 2–24 个中英文字符、数字或空格'},400,cookies)
- if(request.method==='PUT'&&(Array.from(displayName).length<2||Array.from(displayName).length>24||!/^[\p{L}\p{N}_ -]+$/u.test(displayName)))return accountReply({error:'昵称需为 2–24 个中英文字符、数字或空格'},400,cookies)
- if(typeof avatar!=='string'||avatar.length>140000||!avatar.startsWith('data:image/jpeg;base64,'))return accountReply({error:'请选择有效的头像照片'},400,cookies)
- const encoded=avatar.slice('data:image/jpeg;base64,'.length)
- if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))return accountReply({error:'头像格式无效'},400,cookies)
- let bytes
- try{bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))}catch{return accountReply({error:'头像格式无效'},400,cookies)}
- if(bytes.length>100000||bytes.length<3||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return accountReply({error:'照片太大或格式无效，请重新选择'},400,cookies)
- const profile={username,avatar,display_name:displayName||current.display_name}
+ const has=(key)=>Object.hasOwn(body,key)
+ if(['username','displayName','avatar','bio','wallpaper'].some(key=>has(key)&&typeof body[key]!=='string'))return accountReply({error:'资料格式无效'},400,cookies)
+ const username=(request.method==='POST'?(typeof body.username==='string'?body.username:''):has('username')?body.username:current.username||'').trim()
+ const displayName=request.method==='POST'?randomDisplayName():(has('displayName')?body.displayName:current.display_name||randomDisplayName()).trim()
+ const avatar=request.method==='POST'?body.avatar:has('avatar')?body.avatar:current.avatar
+ const bio=request.method==='POST'?'':(has('bio')?body.bio:current.bio||'').trim()
+ const wallpaper=request.method==='POST'?'':has('wallpaper')?body.wallpaper:current.wallpaper||''
+ const validUsername=value=>Array.from(value).length>=2&&Array.from(value).length<=24&&/^[\p{L}\p{N}_ -]+$/u.test(value)
+ const validImage=(value,maxLength,maxBytes)=>{
+  if(typeof value!=='string'||value.length>maxLength||!value.startsWith('data:image/jpeg;base64,'))return false
+  const encoded=value.slice('data:image/jpeg;base64,'.length)
+  if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))return false
+  try{
+   const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+   return bytes.length<=maxBytes&&bytes.length>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255
+  }catch{return false}
+ }
+ if(!validUsername(username))return accountReply({error:'用户名需为 2–24 个中英文字符、数字或空格'},400,cookies)
+ if(Array.from(displayName).length<2||Array.from(displayName).length>24||!/^[\p{L}\p{N}_ -]+$/u.test(displayName))return accountReply({error:'昵称需为 2–24 个中英文字符、数字或空格'},400,cookies)
+ if(Array.from(bio).length>120)return accountReply({error:'简介不能超过 120 个字符'},400,cookies)
+ const duplicate=await env.DB.prepare('SELECT owner_id FROM soma_user_profiles WHERE username=? COLLATE NOCASE AND owner_id<>?').bind(username,session.user.id).first()
+ if(duplicate)return accountReply({error:'用户名已被使用，请换一个'},409,cookies)
+ if(!validImage(avatar,140000,100000))return accountReply({error:'请选择有效的头像照片'},400,cookies)
+ if(wallpaper&&!validImage(wallpaper,300000,220000))return accountReply({error:'请选择有效的壁纸图片'},400,cookies)
+ const profile={username,avatar,display_name:displayName,bio,wallpaper}
  const saved=request.method==='POST'
-  ? await env.DB.prepare('INSERT INTO soma_user_profiles (owner_id,username,avatar,display_name,updated) VALUES(?,?,?,?,?) ON CONFLICT(owner_id) DO NOTHING').bind(session.user.id,username,avatar,displayName,Date.now()).run()
-  : await env.DB.prepare('UPDATE soma_user_profiles SET display_name=?,avatar=?,updated=? WHERE owner_id=?').bind(displayName,avatar,Date.now(),session.user.id).run()
+  ? await env.DB.prepare('INSERT INTO soma_user_profiles (owner_id,username,avatar,display_name,bio,wallpaper,updated) VALUES(?,?,?,?,?,?,?) ON CONFLICT(owner_id) DO NOTHING').bind(session.user.id,username,avatar,displayName,bio,wallpaper,Date.now()).run()
+  : await env.DB.prepare('UPDATE soma_user_profiles SET username=?,avatar=?,display_name=?,bio=?,wallpaper=?,updated=? WHERE owner_id=?').bind(username,avatar,displayName,bio,wallpaper,Date.now(),session.user.id).run()
  if(saved.meta.changes!==1)return accountReply({error:'账号资料已更新，请重新加载'},409,cookies)
  return accountReply({profile},200,cookies)
 }
@@ -220,7 +234,7 @@ async function accountApi(request,env){
  if(!db)return reply({error:'暂时无法连接数据库'},503)
  if(read){
   const row=await db.prepare('SELECT revision,payload,updated FROM soma_profiles WHERE owner_id=?').bind(owner).first()
-  const profile=await db.prepare('SELECT username,avatar,display_name FROM soma_user_profiles WHERE owner_id=?').bind(owner).first()
+  const profile=await db.prepare('SELECT username,avatar,display_name,bio,wallpaper FROM soma_user_profiles WHERE owner_id=?').bind(owner).first()
   if(profile&&!profile.display_name){
    const generated=randomDisplayName()
    const saved=await db.prepare("UPDATE soma_user_profiles SET display_name=? WHERE owner_id=? AND display_name=''").bind(generated,owner).run()
